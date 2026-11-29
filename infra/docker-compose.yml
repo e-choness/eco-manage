@@ -328,7 +328,7 @@ services:
     restart: "no"
 
   mosquitto:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.23
     ports:
       # 8883 falls in a Windows reserved port range on some hosts, so the host side is 18883.
       - "${MQTT_HOST_PORT:-18883}:8883"
