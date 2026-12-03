@@ -62,11 +62,11 @@ describe('Auth Utilities', () => {
       const mockToken = 'mock-refresh-token';
       mockJwt.sign.mockReturnValue(mockToken);
 
-      const token = generateRefreshToken(mockUser as IUser);
+      const token = generateRefreshToken(String(mockUser._id), 'session-1');
 
       expect(token).toBe(mockToken);
       expect(mockJwt.sign).toHaveBeenCalledWith(
-        { sub: mockUser._id?.toString() },
+        { sub: mockUser._id?.toString(), sid: 'session-1' },
         'test-refresh-secret',
         { expiresIn: '30d', algorithm: 'HS256', jwtid: expect.any(String) }
       );
@@ -75,7 +75,7 @@ describe('Auth Utilities', () => {
     it('should have longer expiration than access token', () => {
       mockJwt.sign.mockReturnValue('token');
 
-      generateRefreshToken(mockUser as IUser);
+      generateRefreshToken(String(mockUser._id), 'session-1');
 
       const call = mockJwt.sign.mock.calls[0];
       expect(call[2]).toMatchObject({ expiresIn: '30d' });

@@ -35,7 +35,6 @@ describe('UserService', () => {
     createdAt: new Date(),
     lastLoginAt: new Date(),
     isActive: true,
-    refreshToken: 'some-token-123',
     save: vi.fn(),
     toJSON: vi.fn(() => ({
       _id: userId,

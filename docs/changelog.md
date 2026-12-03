@@ -37,7 +37,10 @@ Notable changes to EcoManage, newest first. The format follows
   move to MongoDB 9 as described in [Operations](./deploy/operations.md#mongodb-9).
 - With Anthropic as the explanations provider, the API key is sent as `Authorization: Bearer`; a
   gateway behind a custom base URL must accept it there.
-- Changing your password signs you out everywhere else.
+- Each device stays signed in on its own: signing in on another one no longer signs the first
+  out, and signing out ends only that device's session. Changing your password signs you out
+  everywhere else. Everyone signs in again once after this update.
+- Pages load the first time they are opened, so the app starts faster.
 - Passwords need at least 8 characters when they are changed, as for new accounts.
 - The object storage console in development is on `localhost:19001`, out of the port range Windows
   can reserve.
@@ -55,6 +58,8 @@ Notable changes to EcoManage, newest first. The format follows
 ### Security
 
 - Sign-in takes as long for an unknown address as for a wrong password.
+- A refresh token that comes back after it was replaced ends its session, so a copied token stops
+  working for the copy and the original alike.
 - Refresh tokens are unique each time they are issued, and access tokens are only accepted when
   signed with HMAC-SHA256.
 - A deactivated account can't sign in or keep a session.

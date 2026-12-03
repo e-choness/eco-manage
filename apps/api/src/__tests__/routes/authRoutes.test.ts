@@ -14,6 +14,15 @@ import mongoose from 'mongoose';
 
 vi.mock('../../modules/auth/userService');
 vi.mock('../../utils/auth');
+vi.mock('../../modules/auth/sessions', async () => {
+  const auth = await import('../../utils/auth');
+  return {
+    createSession: vi.fn(async (userId: string) => auth.generateRefreshToken(userId, 'session-1')),
+    rotateSession: vi.fn(async () => null),
+    endSession: vi.fn(),
+    endUserSessions: vi.fn(),
+  };
+});
 
 const mockUserService = UserService as Mocked<typeof UserService>;
 const mockAuthUtils = authUtils as Mocked<typeof authUtils>;
@@ -29,7 +38,6 @@ describe('Auth Routes Integration Tests', () => {
     createdAt: new Date(),
     lastLoginAt: new Date(),
     isActive: true,
-    refreshToken: 'old-refresh-token',
     save: vi.fn().mockResolvedValue(undefined),
     toJSON: vi.fn(() => ({
       _id: userId,
@@ -140,7 +148,7 @@ describe('Auth Routes Integration Tests', () => {
     });
 
     it('should return 401 if user not found', async () => {
-      const mockPayload = { sub: userId.toString() };
+      const mockPayload = { sub: userId.toString(), sid: 'session-1' };
       mockAuthUtils.verifyRefreshToken.mockReturnValue(mockPayload as any);
       mockUserService.get.mockResolvedValue(null);
 

@@ -1,6 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { isPasswordHash } from '../../utils/password';
-import { randomUUID } from 'crypto';
 
 export interface IUser extends Document {
   email: string;
@@ -10,7 +9,6 @@ export interface IUser extends Document {
   createdAt: Date;
   lastLoginAt: Date;
   isActive: boolean;
-  refreshToken?: string;
 }
 
 const schema = new Schema<IUser>(
@@ -51,13 +49,6 @@ const schema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
-    refreshToken: {
-      type: String,
-      unique: true,
-      sparse: true,
-      index: true,
-      default: () => randomUUID(),
-    },
   },
   {
     versionKey: false,
@@ -65,8 +56,9 @@ const schema = new Schema<IUser>(
 );
 
 schema.set('toJSON', {
+  // refreshToken: users from before sign-in sessions (sessions.ts) may still have one stored.
   transform: (_doc, ret) => {
-    const { password: _password, refreshToken: _refreshToken, ...rest } = ret;
+    const { password: _password, refreshToken: _refreshToken, ...rest } = ret as typeof ret & { refreshToken?: unknown };
     return rest;
   },
 });

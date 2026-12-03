@@ -17,7 +17,6 @@ const userDoc = {
   _id: userId,
   email: 'demo@ecomanage.io',
   name: 'Demo',
-  refreshToken: 'stored',
   save: vi.fn().mockResolvedValue(undefined),
   toJSON: () => ({ _id: String(userId), email: 'demo@ecomanage.io', name: 'Demo' }),
 };

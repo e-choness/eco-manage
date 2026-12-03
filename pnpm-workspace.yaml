@@ -21,3 +21,11 @@ overrides:
   '@types/express': ^5.0.6
   # exceljs (latest) still asks for uuid 8; 11 keeps the CommonJS API it uses and has the fix.
   exceljs>uuid: ^11.1.1
+  # exceljs's zip and CSV libraries pull in deprecated packages (fstream, rimraf 2, glob 7,
+  # inflight, lodash.isequal). It only uses them to stream workbooks and for CSV, which EcoManage
+  # doesn't do (reports are written with writeBuffer, through JSZip); the newer versions keep the
+  # API it calls.
+  exceljs>unzipper: ^0.12.3
+  exceljs>archiver: ^7.0.1
+  exceljs>fast-csv: ^5.0.8
+  archiver-utils>glob: ^15.0.0

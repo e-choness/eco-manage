@@ -45,8 +45,8 @@ them too).
 - The static scene (building, roof array, a device per anchor, the hub) is built per model and
   theme. The building is either **generated** from the site model's plan (`buildingPlan()` in
   `@ecomanage/shared`, which also draws Settings' top-down plan) or an **uploaded GLB**, loaded
-  with GLTFLoader, DRACOLoader and KTX2Loader; the decoders are served from `/decoders/…`, copied
-  from three.js into the build. If the upload fails to load, the generated building is drawn.
+  with GLTFLoader, DRACOLoader and KTX2Loader, whose Draco and Basis decoders the build bundles
+  from three.js into `assets/`. If the upload fails to load, the generated building is drawn.
 - **Flows** are particles along a path from each anchor to the hub, faster and denser with more
   kW, towards the hub for sources and away for loads. They and the floating labels update in
   place as data arrives.
@@ -87,6 +87,6 @@ changes apply immediately instead.
 ## Build
 
 `pnpm --filter @ecomanage/web build` writes a static site to `apps/web/dist`: hashed files under
-`assets/`, the decoders, and `index.html`. The production `web` image serves it with nginx (see
+`assets/` (the 3D decoders among them) and `index.html`. The production `web` image serves it with nginx (see
 [On a server](../deploy/production.md)). In development Vite proxies `/api` to the API and `/cdn`
 to object storage.
