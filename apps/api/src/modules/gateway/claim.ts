@@ -53,7 +53,7 @@ export const receiveCsr = async (deps: ClaimDeps, serial: string, payload: unkno
     if (gw.csr?.pem !== msg.data.csr) return 'ignored';
     return (await issue(deps, gw)) ? 'sent' : 'unsent';
   }
-  const updated = await Gateway.findOneAndUpdate({ _id: gw._id }, { $set: { csr: { pem: msg.data.csr, fw: msg.data.fw, at: new Date() } } }, { new: true }).lean<GatewayDoc>();
+  const updated = await Gateway.findOneAndUpdate({ _id: gw._id }, { $set: { csr: { pem: msg.data.csr, fw: msg.data.fw, at: new Date() } } }, { returnDocument: 'after' }).lean<GatewayDoc>();
   if (!updated?.siteId) return 'waiting';
   return (await issue(deps, updated)) ? 'sent' : 'unsent';
 };
@@ -74,7 +74,7 @@ export const claimGateway = async (deps: ClaimDeps, site: SiteDoc, userId: strin
     : await Gateway.findOneAndUpdate(
         { _id: gw._id, siteId: null },
         { $set: { siteId: site._id, claimedAt: new Date(), claimedBy: new mongoose.Types.ObjectId(userId) } },
-        { new: true }
+        { returnDocument: 'after' }
       ).lean<GatewayDoc>();
   if (!claimed) throw fail(409, 'This gateway was just claimed for another site.');
   if (!here) {

@@ -34,7 +34,7 @@ export const requireUser = async (
 
   try {
     const user = await UserService.get(userId);
-    if (!user) {
+    if (!user || user.isActive === false) {
       res.status(401).json({ error: 'User not found' });
       return;
     }

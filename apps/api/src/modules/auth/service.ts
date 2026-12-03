@@ -43,7 +43,7 @@ export const refresh = async (token: string): Promise<RefreshResult> => {
     return { ok: false, reason: err instanceof jwt.TokenExpiredError ? 'expired' : 'invalid' };
   }
   const user = await UserService.get(sub);
-  if (!user || user.refreshToken !== token) return { ok: false, reason: 'invalid' };
+  if (!user || user.isActive === false || user.refreshToken !== token) return { ok: false, reason: 'invalid' };
   return { ok: true, session: await startSession(user) };
 };
 
@@ -58,11 +58,12 @@ export const logout = async (token: string | undefined): Promise<void> => {
   }
 };
 
-export const changePassword = async (user: IUser, currentPassword: string, newPassword: string): Promise<boolean> => {
+/** Sets a new password and starts a new session, which revokes every other refresh token. */
+export const changePassword = async (user: IUser, currentPassword: string, newPassword: string): Promise<Session | null> => {
   const verified = await UserService.authenticateWithPassword(user.email, currentPassword);
-  if (!verified) return false;
+  if (!verified) return null;
   await UserService.setPassword(verified, newPassword);
-  return true;
+  return startSession(verified);
 };
 
 export const updateProfile = (userId: string, patch: { name?: string; theme?: 'dark' | 'light' | null }): Promise<IUser | null> =>

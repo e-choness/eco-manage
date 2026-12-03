@@ -40,12 +40,12 @@ export const reconcile = async (siteId: string, result: CheckResult, now: Date, 
         const updated = await Alert.findOneAndUpdate(
           { _id: existing._id, eventKeys: { $ne: f.eventKey } },
           { $inc: { count: 1 }, $set: { lastSeenAt: now, detail: f.detail }, $push: { eventKeys: { $each: [f.eventKey], $slice: -MAX_EVENT_KEYS } } },
-          { new: true }
+          { returnDocument: 'after' }
         ).lean<AlertDoc>();
         if (updated) changed.push(updated);
       } else if (existing.condition === 'cleared') {
         // A one-off alert whose condition came back while it was still open.
-        const updated = await Alert.findOneAndUpdate({ _id: existing._id }, { $set: { lastSeenAt: now, detail: f.detail, condition: 'active' } }, { new: true }).lean<AlertDoc>();
+        const updated = await Alert.findOneAndUpdate({ _id: existing._id }, { $set: { lastSeenAt: now, detail: f.detail, condition: 'active' } }, { returnDocument: 'after' }).lean<AlertDoc>();
         if (updated) changed.push(updated);
       } else {
         // Still active: keep it fresh; not worth a stream event.
@@ -88,14 +88,14 @@ export const reconcile = async (siteId: string, result: CheckResult, now: Date, 
     if (kind === 'one-off') {
       // Cleared but kept open: someone closes it with a cause so repeats can be spotted.
       if (a.condition === 'cleared') continue;
-      const cleared = await Alert.findOneAndUpdate({ _id: a._id, state: { $in: ['open', 'ack'] } }, { $set: { condition: 'cleared' } }, { new: true }).lean<AlertDoc>();
+      const cleared = await Alert.findOneAndUpdate({ _id: a._id, state: { $in: ['open', 'ack'] } }, { $set: { condition: 'cleared' } }, { returnDocument: 'after' }).lean<AlertDoc>();
       if (cleared) changed.push(cleared);
       continue;
     }
     const resolved = await Alert.findOneAndUpdate(
       { _id: a._id, state: { $in: ['open', 'ack'] } },
       { $set: { state: 'resolved', condition: 'cleared', resolvedAt: now, resolution: { cause: 'Condition cleared', note: '', by: null, auto: true } } },
-      { new: true }
+      { returnDocument: 'after' }
     ).lean<AlertDoc>();
     if (resolved) changed.push(resolved);
   }

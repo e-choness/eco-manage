@@ -52,6 +52,10 @@ describe('GET /api/forecast', () => {
   });
 
   it('merges the latest PV and load forecasts from the current step, with net load and weather', async () => {
+    // The API takes "the current step" from its own clock: keep it a minute into step0, so a
+    // quarter hour passing during the run can't move it (the clock still advances).
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(step0 + 60_000);
     const issued = at(-4);
     const old = at(-8);
     await Forecast.create([
@@ -84,6 +88,10 @@ describe('GET /api/forecast', () => {
     expect(res.body.profiles).toEqual([{ date: '2026-09-24', label: 'Thursday open-day profile', days: 6 }]);
     expect(res.body.accuracy).toEqual({ pv: null, load: { mape: 8.4, n: 90, issuedAt: at(-100).toISOString() } });
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('forecast reruns', () => {

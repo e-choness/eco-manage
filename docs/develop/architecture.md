@@ -143,7 +143,7 @@ sequenceDiagram
 | API | Express 5, Mongoose 9, zod 4, pino, helmet, express-rate-limit with Redis, jsonwebtoken, bcryptjs |
 | Web | React 19, Vite 8, Tailwind 4, Radix (shadcn/ui), TanStack Query, three.js, react-router 7 |
 | Background | BullMQ on Redis, MQTT.js, pdfkit, exceljs, unpdf, nodemailer |
-| Data | MongoDB 8 (a time-series collection for readings, GridFS for files), Redis 8, S3-compatible object storage |
+| Data | MongoDB 9 (a time-series collection for readings, GridFS for files), Redis 8, S3-compatible object storage |
 | Edge | modbus-serial, an OCPP 1.6J server on `ws`, `node:sqlite`, `@peculiar/x509` for certificates |
 | 3D | glTF-Transform, meshoptimizer, Draco, the Khronos glTF validator, assimp, IfcOpenShell, KTX-Software |
 | Tests | Vitest everywhere (supertest for the API, Testing Library and MSW for the web), Playwright with axe |

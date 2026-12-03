@@ -32,6 +32,32 @@ Notable changes to EcoManage, newest first. The format follows
 - The 3D model converter also runs on Arm servers, so site model uploads work there too.
 - The README has a live-flow banner, an animated walkthrough, current screenshots and status
   badges.
+- Every dependency is up to date, including MongoDB 9, Gotenberg 9 for report PDFs, VitePress 2
+  for the documentation, Vite 8.4, the Anthropic SDK 1.x and Playwright 1.65. Existing databases
+  move to MongoDB 9 as described in [Operations](./deploy/operations.md#mongodb-9).
+- With Anthropic as the explanations provider, the API key is sent as `Authorization: Bearer`; a
+  gateway behind a custom base URL must accept it there.
+- Changing your password signs you out everywhere else.
+- Passwords need at least 8 characters when they are changed, as for new accounts.
+- The object storage console in development is on `localhost:19001`, out of the port range Windows
+  can reserve.
+
+### Fixed
+
+- Files whose names have accents or other non-ASCII characters download under their own name.
+- A download stopped part way no longer leaves the file open on the server.
+- Leaving the live view while it connects no longer leaves its subscription and heartbeat running.
+- Malformed requests are answered with 400 instead of a server error.
+- An email address with spaces around it signs in.
+- The Codespaces demo opens the app instead of a "Blocked request" page.
+- An error page from a proxy shows its status instead of a parse error.
+
+### Security
+
+- Sign-in takes as long for an unknown address as for a wrong password.
+- Refresh tokens are unique each time they are issued, and access tokens are only accepted when
+  signed with HMAC-SHA256.
+- A deactivated account can't sign in or keep a session.
 
 ## [2.0.0][2.0.0] - 2026-09-28
 

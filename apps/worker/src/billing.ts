@@ -44,7 +44,7 @@ export const refreshBill = async (site: SiteDoc, at: Date, now = new Date()): Pr
         },
       },
     ],
-    { upsert: true, new: true, updatePipeline: true }
+    { upsert: true, returnDocument: 'after', updatePipeline: true }
   ).lean<BillDoc>())!;
   return saved;
 };

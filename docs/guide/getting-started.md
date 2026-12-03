@@ -62,7 +62,7 @@ Every demo account's password is `Demo1234!`. Try each role to see how the app c
 | API | <http://localhost:3000> |
 | Mailpit (every email the demo sends) | <http://localhost:8025> |
 | Simulator state | <http://localhost:4100/sim/state> |
-| Object storage console | <http://localhost:9001> |
+| Object storage console | <http://localhost:19001> |
 | This documentation | <http://localhost:5174/eco-manage/>, after `docker compose --profile docs up -d docs` |
 
 ## Stop or reset

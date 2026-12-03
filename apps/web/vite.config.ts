@@ -55,7 +55,8 @@ export default defineConfig({
       'localhost',
       // compose service name, used by containers such as the E2E runner
       'web',
-      '.pythagora.ai'
+      // GitHub Codespaces' forwarded ports (.devcontainer opens the app on 5173)
+      '.app.github.dev',
     ],
     watch: {
       ignored: ['**/node_modules/**', '**/dist/**', '**/public/**', '**/log/**']

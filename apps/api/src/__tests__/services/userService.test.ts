@@ -219,7 +219,7 @@ describe('UserService', () => {
       expect(mockUser.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: userId.toString() },
         expect.any(Object),
-        { new: true, upsert: false }
+        { returnDocument: 'after', upsert: false }
       );
     });
 

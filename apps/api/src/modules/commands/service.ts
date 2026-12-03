@@ -76,7 +76,7 @@ export const cancel = async (redis: Redis | undefined, site: SiteDoc, userId: st
   const updated = await Command.findOneAndUpdate(
     { _id: c._id, status: c.status },
     { $set: { status: 'cancelled', cancelledAt: now, cancelledBy: userId } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean<CommandDoc>();
   if (!updated) throw fail(409, 'The command changed; reload it');
   const wasOut = c.status !== 'created';

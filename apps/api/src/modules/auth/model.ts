@@ -21,6 +21,7 @@ const schema = new Schema<IUser>(
       index: true,
       unique: true,
       lowercase: true,
+      trim: true, // also applied to queries, so " Jamie@Example.com" finds jamie@example.com
     },
     name: {
       type: String,

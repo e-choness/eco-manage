@@ -57,12 +57,16 @@ const setup = ({ role = 'manager', theme = null, inbox = counts(1, 2), streamed 
     }),
     http.get(`${BASE}/api/site/stream`, () => {
       const enc = new TextEncoder()
+      // The stream ends after its last event (the provider reconnects later): aborting an open
+      // mocked stream, as signing out does, makes undici assert under msw 3's interceptor.
       const body = new ReadableStream({
         start(c) {
           c.enqueue(enc.encode(`event: inbox\ndata: ${JSON.stringify({ counts: inbox, changed: [] })}\n\n`))
-          if (streamed) {
-            setTimeout(() => c.enqueue(enc.encode(`event: inbox\ndata: ${JSON.stringify({ counts: streamed, changed: [{ type: 'alert', id: 'a9' }] })}\n\n`)), 50)
-          }
+          if (!streamed) return c.close()
+          setTimeout(() => {
+            c.enqueue(enc.encode(`event: inbox\ndata: ${JSON.stringify({ counts: streamed, changed: [{ type: 'alert', id: 'a9' }] })}\n\n`))
+            c.close()
+          }, 50)
         },
       })
       return new HttpResponse(body, { headers: { 'Content-Type': 'text/event-stream' } })

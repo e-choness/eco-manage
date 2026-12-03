@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MIN_PASSWORD } from '@ecomanage/shared';
 import * as authService from './service';
 import { currentUser, handle, HttpError, parse, userIdOf } from '../../lib/http';
 import { clearRefreshCookie, readCookie, REFRESH_COOKIE, setRefreshCookie } from '../../utils/cookies';
@@ -46,12 +47,15 @@ export const me = handle({ status: 500, body: { message: 'Failed to get user' } 
   res.status(200).json(await authService.profile(currentUser(req)));
 });
 
+// The same minimum as a new account. The change ends every other session: this one gets a new
+// refresh token (and access token), so other devices sign in again once their access expires.
 export const changePassword = handle({ status: 500, body: { message: 'Failed to change password' } }, async (req, res) => {
   const body = parse(passwordChange, req.body, 400, { message: 'Current password and new password are required' });
-  if (body.newPassword.length < 6) throw new HttpError(400, { message: 'New password must be at least 6 characters' });
-  const changed = await authService.changePassword(currentUser(req), body.currentPassword, body.newPassword);
-  if (!changed) throw new HttpError(400, { message: 'Current password is incorrect' });
-  res.status(200).json({ message: 'Password updated successfully' });
+  if (body.newPassword.length < MIN_PASSWORD) throw new HttpError(400, { message: `New password must be at least ${MIN_PASSWORD} characters` });
+  const session = await authService.changePassword(currentUser(req), body.currentPassword, body.newPassword);
+  if (!session) throw new HttpError(400, { message: 'Current password is incorrect' });
+  setRefreshCookie(res, session.refreshToken);
+  res.status(200).json({ message: 'Password updated successfully', accessToken: session.accessToken });
 });
 
 export const updateProfile = handle({ status: 500, body: { message: 'Failed to update profile' } }, async (req, res) => {

@@ -1,3 +1,5 @@
+import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { Request, RequestHandler, Response } from 'express';
 import { z } from 'zod';
 import { logger } from '../config/logger';
@@ -15,6 +17,22 @@ export class HttpError extends Error {
     super(String(body.message ?? body.error ?? status));
   }
 }
+
+/**
+ * Streams a stored file as a download. The filename is encoded for the header (any characters),
+ * and a client that leaves early, or a read that fails, closes both streams instead of leaving
+ * the file open. Once bytes have gone out an error can't become a JSON answer, so it ends here.
+ */
+export const sendDownload = async (res: Response, file: { filename: string; contentType: string; stream: Readable }): Promise<void> => {
+  res.attachment(file.filename);
+  res.setHeader('Content-Type', file.contentType);
+  try {
+    await pipeline(file.stream, res);
+  } catch (err) {
+    if (!res.headersSent) throw err;
+    if ((err as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') logger.warn({ err: (err as Error).message }, 'download interrupted');
+  }
+};
 
 /** A route parameter as one string (Express 5 types allow arrays, for wildcard segments). */
 export const paramOf = (req: Request, name: string): string => {

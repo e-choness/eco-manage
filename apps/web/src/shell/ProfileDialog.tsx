@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import { MIN_PASSWORD } from "@ecomanage/shared"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,7 +21,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const [pw, setPw] = useState({ current: "", next: "", message: "", error: "" })
   const changePw = async (e: FormEvent) => {
     e.preventDefault()
-    if (pw.next.length < 8) return setPw({ ...pw, error: "Use at least 8 characters.", message: "" })
+    if (pw.next.length < MIN_PASSWORD) return setPw({ ...pw, error: `Use at least ${MIN_PASSWORD} characters.`, message: "" })
     try {
       await changePassword(pw.current, pw.next)
       setPw({ current: "", next: "", message: "Password changed.", error: "" })

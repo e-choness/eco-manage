@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { exportCreate, type Role } from '@ecomanage/shared';
-import { handle, parseBody, userIdOf, paramOf } from '../../lib/http';
+import { handle, parseBody, sendDownload, userIdOf, paramOf } from '../../lib/http';
 import type { JobClient } from '../../lib/jobs';
 import type { AuthenticatedRequest } from '../../middleware/auth';
 import { requireRole } from '../../middleware/roles';
@@ -34,13 +34,7 @@ export const exportsRoutes = (jobs?: JobClient): Router => {
     ...all,
     handle(FALLBACK, async (req: AuthenticatedRequest, res) => {
       const { filename, stream } = await exportFile(req.site!, paramOf(req, 'id'));
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      await new Promise<void>((resolve, reject) => {
-        stream.once('error', reject);
-        stream.once('end', resolve);
-        stream.pipe(res);
-      });
+      await sendDownload(res, { filename, contentType: 'text/csv; charset=utf-8', stream });
     })
   );
 

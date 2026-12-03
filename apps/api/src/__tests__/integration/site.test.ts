@@ -225,6 +225,27 @@ describe('GET /api/site/stream', () => {
     ]);
   });
 
+  it('releases the subscription when the client leaves while it is being set up', async () => {
+    const subscribe = hub.subscribe.bind(hub);
+    let subscribed = false;
+    const slow = vi.spyOn(hub, 'subscribe').mockImplementation(async (...args) => {
+      await new Promise((r) => setTimeout(r, 300));
+      const stop = await subscribe(...args);
+      subscribed = true;
+      return stop;
+    });
+    const ctrl = new AbortController();
+    const opening = fetch(`${base}/api/site/stream`, { headers: { Authorization: `Bearer ${token}` }, signal: ctrl.signal }).catch(() => null);
+    await new Promise((r) => setTimeout(r, 100));
+    ctrl.abort(); // gone before the subscription is ready
+    await opening;
+    for (let i = 0; i < 50 && !subscribed; i++) await new Promise((r) => setTimeout(r, 20));
+    slow.mockRestore();
+    expect(subscribed).toBe(true);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(hub.listenerCount(SITE_ID)).toBe(0);
+  });
+
   it('sends heartbeats and releases the subscription when the client leaves', async () => {
     const { heartbeats } = await collect(() => false, 700);
     expect(heartbeats).toBeGreaterThanOrEqual(2);

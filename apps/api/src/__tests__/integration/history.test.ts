@@ -210,8 +210,8 @@ describe('/api/reports', () => {
 describe('/api/report-links (emailed, no sign-in)', () => {
   const token = 'a'.repeat(43);
   const hash = (t: string) => createHash('sha256').update(t).digest('hex');
-  const withRun = async (linkExpiresAt: Date) => {
-    const fileId = await putFile('september-energy-2026-09-01-to-2026-09-30.csv', Buffer.from('# Energy summary\n'), { siteId: String(siteId), kind: 'report', contentType: 'text/csv' });
+  const withRun = async (linkExpiresAt: Date, filename = 'september-energy-2026-09-01-to-2026-09-30.csv') => {
+    const fileId = await putFile(filename,Buffer.from('# Energy summary\n'), { siteId: String(siteId), kind: 'report', contentType: 'text/csv' });
     return Report.create({
       siteId,
       createdBy: users.owner,
@@ -234,7 +234,7 @@ describe('/api/report-links (emailed, no sign-in)', () => {
     const res = await request(app).get(`/api/report-links/${token}`);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/^text\/csv/);
-    expect(res.headers['content-disposition']).toBe('attachment; filename="september-energy-2026-09-01-to-2026-09-30.csv"');
+    expect(res.headers['content-disposition']).toBe('attachment; filename=september-energy-2026-09-01-to-2026-09-30.csv');
     expect(res.headers['cache-control']).toBe('private, no-store');
     expect(res.text).toBe('# Energy summary\n');
     const view = (await as('owner', request(app).get('/api/reports'))).body.items[0];
@@ -244,6 +244,14 @@ describe('/api/report-links (emailed, no sign-in)', () => {
     await as('owner', request(app).delete(`/api/reports/${r._id}`));
     expect(await fileInfo(r.fileId!)).toBeNull();
     expect((await request(app).get(`/api/report-links/${token}`)).status).toBe(404);
+  });
+
+  it('serves a file name in any characters', async () => {
+    const r = await withRun(new Date(Date.now() + 86_400_000), 'énergie septembre.csv');
+    const res = await request(app).get(`/api/report-links/${token}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toBe(`attachment; filename="?nergie septembre.csv"; filename*=UTF-8''%C3%A9nergie%20septembre.csv`);
+    await as('owner', request(app).delete(`/api/reports/${r._id}`));
   });
 
   it('refuses expired, unknown and malformed links', async () => {

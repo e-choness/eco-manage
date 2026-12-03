@@ -84,10 +84,12 @@ to `/api/auth`. Check that:
 - the browser keeps cookies for `localhost`;
 - `CORS_ORIGINS` includes the page origin if you call the API from somewhere else.
 
-### Port 8883 is not available
+### Port 8883 or 9001 is not available
 
-On some Windows hosts 8883 sits in a reserved port range, so the broker is published on
-`localhost:18883` (override with `MQTT_HOST_PORT`). Containers use `mosquitto:8883`.
+Windows (Hyper-V) reserves ranges of ports, which can change after a restart; `netsh int ipv4
+show excludedportrange protocol=tcp` lists them. So the broker is published on `localhost:18883`
+(override with `MQTT_HOST_PORT`) and the object storage console on `localhost:19001` (override
+with `OBJECTS_CONSOLE_HOST_PORT`). Containers use `mosquitto:8883` and `objects:9001`.
 
 ### Code changes are not picked up
 
@@ -126,6 +128,10 @@ docker compose exec mongodb mongosh --quiet --eval 'db.adminCommand({ setFeature
 ```
 
 Or drop the volume and reseed (`docker compose down -v`, then `docker compose run --rm mongo-seed`).
+
+The move from MongoDB 8 to 9 (December 2026) needs a volume at compatibility version 8.3 or 8.0;
+[Operations](./operations.md#mongodb-9) has the check and the step after it. A volume older than
+that goes through the steps above first.
 
 ### pnpm refuses a package ("minimumReleaseAge") or a build script ("ignored builds")
 

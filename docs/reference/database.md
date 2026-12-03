@@ -1,6 +1,6 @@
 # Database
 
-MongoDB 8, database `ecomanage`. The Mongoose models are in
+MongoDB 9, database `ecomanage`. The Mongoose models are in
 [`packages/db/src/models.ts`](https://github.com/e-choness/eco-manage/blob/main/packages/db/src/models.ts)
 (users in `apps/api/src/modules/auth/model.ts`), shared by the API and the services; the plain
 types are in `packages/shared/src/models.ts`. `initModels()` creates the collections (the

@@ -81,7 +81,7 @@ export const alertDetail = async (site: SiteDoc, id: string): Promise<AlertDetai
 
 /** Applies a guarded update; a lost race (the rules service closed it meanwhile) is a 409. */
 const update = async (alert: AlertDoc, guard: object, set: object, conflict: string): Promise<AlertDoc> => {
-  const updated = await Alert.findOneAndUpdate({ _id: alert._id, ...guard }, { $set: set }, { new: true }).lean<AlertDoc>();
+  const updated = await Alert.findOneAndUpdate({ _id: alert._id, ...guard }, { $set: set }, { returnDocument: 'after' }).lean<AlertDoc>();
   if (!updated) throw fail(409, conflict);
   return updated;
 };

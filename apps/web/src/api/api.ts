@@ -22,7 +22,18 @@ export const setSessionExpiredHandler =(handler: () => void): void => {
 const localApi = axios.create({
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
-  transformResponse: [(data) => (data ? JSONbig.parse(data) : data)],
+  // JSON with big numbers kept exact. A body that isn't JSON (a proxy's error page) stays text,
+  // so the request fails with its status rather than a parse error.
+  transformResponse: [
+    (data) => {
+      if (typeof data !== 'string' || !data) return data;
+      try {
+        return JSONbig.parse(data);
+      } catch {
+        return data;
+      }
+    },
+  ],
 });
 
 const NO_REFRESH_URLS = ['/api/auth/login', '/api/invites/', '/api/auth/refresh', '/api/auth/logout'];

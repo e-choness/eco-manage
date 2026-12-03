@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { Command, Device, Recommendation, createRevertCommand, type CommandDoc, type DeviceDoc, type RecommendationDoc } from '@ecomanage/db';
-import { siteEventsChannel, type CommandMessage, type SiteEvent, type TelemetryReading } from '@ecomanage/shared';
+import { parseJsonOrNull, siteEventsChannel, type CommandMessage, type SiteEvent, type TelemetryReading } from '@ecomanage/shared';
 import { followsCommand } from './verify';
 
 // Commands (plan P3-04). Approved commands wait for their window, then:
@@ -23,14 +23,7 @@ export interface DispatcherOptions {
   verifyWithinMs?: number;
 }
 
-const parse = <T>(raw: string | null): T | null => {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-};
+const parse = parseJsonOrNull;
 
 export class CommandDispatcher {
   private readonly ackTimeoutMs: number;
@@ -74,7 +67,7 @@ export class CommandDispatcher {
     const due = await Command.find({ status: 'created', $or: [{ sendAt: null }, { sendAt: { $lte: now } }] }).lean<CommandDoc[]>();
     for (const c of due) {
       if (c.expiresAt <= now) {
-        const failed = await Command.findOneAndUpdate({ _id: c._id, status: 'created' }, { $set: { status: 'failed', failedAt: now, error: 'Expired before it could be sent' } }, { new: true }).lean<CommandDoc>();
+        const failed = await Command.findOneAndUpdate({ _id: c._id, status: 'created' }, { $set: { status: 'failed', failedAt: now, error: 'Expired before it could be sent' } }, { returnDocument: 'after' }).lean<CommandDoc>();
         if (failed) {
           await this.changed(failed, 'failed');
           await this.recommendation(failed, 'failed');
@@ -98,7 +91,7 @@ export class CommandDispatcher {
       };
       // Mark it sent first: the gateway can answer within milliseconds, before the publish
       // returns, and ingest only takes acks for commands that have gone out.
-      const updated = await Command.findOneAndUpdate({ _id: c._id, status: 'created' }, { $set: { status: 'sent', sentAt: now, revertParams } }, { new: true }).lean<CommandDoc>();
+      const updated = await Command.findOneAndUpdate({ _id: c._id, status: 'created' }, { $set: { status: 'sent', sentAt: now, revertParams } }, { returnDocument: 'after' }).lean<CommandDoc>();
       if (!updated) continue; // another dispatcher took it
       if (!(await this.opts.link.sendCommand(String(c.siteId), String(c._id), message))) {
         // Broker unreachable: back to waiting, and try again next tick until it expires.
@@ -117,7 +110,7 @@ export class CommandDispatcher {
       const failed = await Command.findOneAndUpdate(
         { _id: c._id, status: 'sent' },
         { $set: { status: 'failed', failedAt: now, error: `No acknowledgement within ${Math.round(this.ackTimeoutMs / 1000)} s` } },
-        { new: true }
+        { returnDocument: 'after' }
       ).lean<CommandDoc>();
       if (!failed) continue;
       await this.changed(failed, 'failed');
@@ -133,13 +126,13 @@ export class CommandDispatcher {
     const acked = await Command.find({ status: 'acked' }).lean<CommandDoc[]>();
     for (const c of acked) {
       if (c.revertOf) {
-        const done = await Command.findOneAndUpdate({ _id: c._id, status: 'acked' }, { $set: { status: 'verified', verifiedAt: now } }, { new: true }).lean<CommandDoc>();
+        const done = await Command.findOneAndUpdate({ _id: c._id, status: 'acked' }, { $set: { status: 'verified', verifiedAt: now } }, { returnDocument: 'after' }).lean<CommandDoc>();
         if (!done) continue;
         await this.changed(done, 'verified');
         const parent = await Command.findOneAndUpdate(
           { _id: c.revertOf, revertedAt: null },
           [{ $set: { revertedAt: now, status: { $cond: [{ $in: ['$status', ['acked', 'verified']] }, 'reverted', '$status'] } } }],
-          { new: true, updatePipeline: true }
+          { returnDocument: 'after', updatePipeline: true }
         ).lean<CommandDoc>();
         if (parent) {
           await this.changed(parent, parent.status);
@@ -154,7 +147,7 @@ export class CommandDispatcher {
         const device = await Device.findById(c.deviceId).select('ratedKw').lean<DeviceDoc>();
         const verdict = followsCommand({ action: c.action, params: (c.params as Record<string, unknown>) ?? {} }, { ratedKw: device?.ratedKw ?? null }, reading, now);
         if (verdict === 'yes') {
-          const ok = await Command.findOneAndUpdate({ _id: c._id, status: 'acked' }, { $set: { status: 'verified', verifiedAt: now } }, { new: true }).lean<CommandDoc>();
+          const ok = await Command.findOneAndUpdate({ _id: c._id, status: 'acked' }, { $set: { status: 'verified', verifiedAt: now } }, { returnDocument: 'after' }).lean<CommandDoc>();
           if (ok) {
             await this.changed(ok, 'verified');
             await this.recommendation(ok, 'verified');
@@ -166,7 +159,7 @@ export class CommandDispatcher {
         const failed = await Command.findOneAndUpdate(
           { _id: c._id, status: 'acked' },
           { $set: { status: 'failed', failedAt: now, error: 'Acknowledged, but the device did not follow it (telemetry)' } },
-          { new: true }
+          { returnDocument: 'after' }
         ).lean<CommandDoc>();
         if (failed) {
           await this.changed(failed, 'failed');

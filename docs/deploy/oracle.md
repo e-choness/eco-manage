@@ -78,7 +78,7 @@ notice period. Two ways to stay safe:
 | web | `ghcr.io/e-choness/eco-manage/web` | nginx: the built web app, `/api` and `/cdn/models` behind it, live stream unbuffered |
 | api, ingest, rules, worker, simulator | `ghcr.io/e-choness/eco-manage/app` | One image, a service per container, all non-root |
 | modelconv | `ghcr.io/e-choness/eco-manage/modelconv` | The same read-only sandbox as in development, on an internal network |
-| MongoDB 8, Redis 8, Mosquitto, RustFS, Gotenberg, Mailpit | Upstream images | MongoDB's cache capped at 1 GB |
+| MongoDB 9, Redis 8, Mosquitto, RustFS, Gotenberg, Mailpit | Upstream images | MongoDB's cache capped at 1 GB |
 | tunnel | `cloudflare/cloudflared` | Outbound only; the only way in |
 
 Nothing listens on the server's public address. The web app (port 8080) and Mailpit (8025) are

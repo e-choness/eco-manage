@@ -18,7 +18,7 @@ import {
   type SiteDoc,
   type TariffDoc,
 } from '@ecomanage/db';
-import { billingPeriod, siteDate, siteDayClass, siteMinuteOfDay, tariffFromDoc, tariffOn, type ApprovalConfig, type DemandNow, type TelemetryReading } from '@ecomanage/shared';
+import { parseJsonOrNull, billingPeriod, siteDate, siteDayClass, siteMinuteOfDay, tariffFromDoc, tariffOn, type ApprovalConfig, type DemandNow, type TelemetryReading } from '@ecomanage/shared';
 import type { DeviceCtx, EvSession, ForecastStep, RecContext } from './types';
 import { currentDemand } from './demand';
 
@@ -26,14 +26,7 @@ import { currentDemand } from './demand';
 
 const OPEN_COMMANDS: CommandDoc['status'][] = ['created', 'sent', 'acked'];
 
-const parse = <T>(raw: string | null): T | null => {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-};
+const parse = parseJsonOrNull;
 
 /** The latest PV and load forecasts merged per step, from `now` on. */
 const forecastFrom = (pv: ForecastDoc | null, load: ForecastDoc | null, now: Date): ForecastStep[] => {
