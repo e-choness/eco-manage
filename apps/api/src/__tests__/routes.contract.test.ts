@@ -17,7 +17,6 @@ const userDoc = {
   _id: userId,
   email: 'demo@ecomanage.io',
   name: 'Demo',
-  refreshToken: 'stored',
   save: vi.fn().mockResolvedValue(undefined),
   toJSON: () => ({ _id: String(userId), email: 'demo@ecomanage.io', name: 'Demo' }),
 };
@@ -124,9 +123,9 @@ describe('auth', () => {
     expect(missing.status).toBe(400);
     expect(missing.body).toEqual({ message: 'Current password and new password are required' });
 
-    const short = await authed(request(app).put('/api/auth/password')).send({ currentPassword: 'x', newPassword: '123' });
+    const short = await authed(request(app).put('/api/auth/password')).send({ currentPassword: 'x', newPassword: '1234567' });
     expect(short.status).toBe(400);
-    expect(short.body).toEqual({ message: 'New password must be at least 6 characters' });
+    expect(short.body).toEqual({ message: 'New password must be at least 8 characters' });
   });
 
   it('profile rejects a blank name', async () => {
@@ -141,7 +140,7 @@ describe('auth', () => {
       .mockResolvedValue({ toJSON: () => ({ name: 'New' }) } as never);
     const res = await authed(request(app).put('/api/auth/profile')).send({ name: '  New ' });
     expect(res.status).toBe(200);
-    expect(update).toHaveBeenCalledWith({ _id: String(userId) }, { name: 'New' }, { new: true, upsert: false });
+    expect(update).toHaveBeenCalledWith({ _id: String(userId) }, { name: 'New' }, { returnDocument: 'after', upsert: false });
   });
 
   it('profile saves the theme on its own, and null to follow the system (P4-01)', async () => {
@@ -149,9 +148,9 @@ describe('auth', () => {
       .spyOn(model('User'), 'findOneAndUpdate')
       .mockResolvedValue({ toJSON: () => ({ theme: 'light' }) } as never);
     expect((await authed(request(app).put('/api/auth/profile')).send({ theme: 'light' })).body).toEqual({ theme: 'light' });
-    expect(update).toHaveBeenLastCalledWith({ _id: String(userId) }, { theme: 'light' }, { new: true, upsert: false });
+    expect(update).toHaveBeenLastCalledWith({ _id: String(userId) }, { theme: 'light' }, { returnDocument: 'after', upsert: false });
     await authed(request(app).put('/api/auth/profile')).send({ theme: null });
-    expect(update).toHaveBeenLastCalledWith({ _id: String(userId) }, { theme: null }, { new: true, upsert: false });
+    expect(update).toHaveBeenLastCalledWith({ _id: String(userId) }, { theme: null }, { returnDocument: 'after', upsert: false });
     const bad = await authed(request(app).put('/api/auth/profile')).send({ theme: 'blue' });
     expect(bad.status).toBe(400);
     expect(bad.body).toEqual({ message: 'Theme must be dark, light or null' });

@@ -12,7 +12,11 @@ look after when you run it.
 - **Passwords** are hashed with bcrypt and never returned by the API.
 - **Sessions:** a short access token (1 day) kept in the browser's memory only, and a refresh token
   (30 days) in an `HttpOnly`, `SameSite=Strict` cookie limited to `/api/auth`, `Secure` in
-  production. Each refresh rotates it; an old one is refused; signing out revokes it.
+  production. Each device that signs in has a session of its own (up to 10 per person, the
+  least recently used ending first), which stores only a hash of its refresh token. Each refresh
+  replaces the token; one replaced over a minute ago is refused and ends that session, as a sign
+  it was copied. Signing out ends that device's session; changing the password ends all
+  of them but the one that changed it.
 - **Roles** are checked by the server on every request, for the site named in the request. Expired
   access counts as none. See [Roles and access](../guide/roles.md).
 - **Rate limits** per visitor: 300 requests a minute on the API, and 10 a minute on sign-in,

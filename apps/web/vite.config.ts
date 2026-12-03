@@ -1,37 +1,24 @@
-import fs from "fs"
 import path from "path"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
-import { defineConfig, type Plugin } from "vite"
-
-// three.js decoders for uploaded site models (P5-02): Draco meshes and KTX2 (Basis) textures.
-// Served at /decoders/… in development and copied into the build, so nothing loads from a
-// third-party CDN.
-const DECODERS: Record<string, string> = { draco: "three/examples/jsm/libs/draco/gltf", basis: "three/examples/jsm/libs/basis" }
-const decoderDir = (lib: string) => path.resolve(import.meta.dirname, "node_modules", DECODERS[lib])
-
-function threeDecoders(): Plugin {
-  return {
-    name: "three-decoders",
-    configureServer(server) {
-      server.middlewares.use("/decoders", (req, res, next) => {
-        const [, lib, file] = /^\/(draco|basis)\/([\w.-]+\.(?:js|wasm))$/.exec(req.url?.split("?")[0] ?? "") ?? []
-        const full = lib ? path.join(decoderDir(lib), file) : ""
-        if (!full || !fs.existsSync(full)) return next()
-        res.setHeader("Content-Type", file.endsWith(".wasm") ? "application/wasm" : "text/javascript")
-        fs.createReadStream(full).pipe(res)
-      })
-    },
-    generateBundle() {
-      for (const lib of Object.keys(DECODERS))
-        for (const file of fs.readdirSync(decoderDir(lib)).filter((f) => /\.(js|wasm)$/.test(f) && !f.includes("encoder")))
-          this.emitFile({ type: "asset", fileName: `decoders/${lib}/${file}`, source: fs.readFileSync(path.join(decoderDir(lib), file)) })
-    },
-  }
-}
+import { defineConfig } from "vite"
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), threeDecoders()],
+  plugins: [react(), tailwindcss()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries every page uses in chunks of their own, which stay cached across releases
+        // that only change the app. three.js isn't listed: it loads only with a 3D scene.
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 2 },
+            { name: "vendor", test: /[\\/]node_modules[\\/](zod|luxon|axios|@tanstack|@radix-ui|@floating-ui|bignumber\.js|json-bigint|tailwind-merge)[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
@@ -55,7 +42,8 @@ export default defineConfig({
       'localhost',
       // compose service name, used by containers such as the E2E runner
       'web',
-      '.pythagora.ai'
+      // GitHub Codespaces' forwarded ports (.devcontainer opens the app on 5173)
+      '.app.github.dev',
     ],
     watch: {
       ignored: ['**/node_modules/**', '**/dist/**', '**/public/**', '**/log/**']

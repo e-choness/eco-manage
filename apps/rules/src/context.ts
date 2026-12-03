@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis';
 import mongoose from 'mongoose';
 import { Command, Device, Site, Telemetry, type AlertDoc, type CommandDoc, type DeviceDoc, type SiteDoc } from '@ecomanage/db';
-import { ALERT_LIMITS, alertKey, type AlertRuleId, type DemandNow, type TelemetryReading } from '@ecomanage/shared';
+import { parseJsonOrNull, ALERT_LIMITS, alertKey, type AlertRuleId, type DemandNow, type TelemetryReading } from '@ecomanage/shared';
 import type { SiteContext } from './checks';
 import { bucketize, pvRatios, type PvPoint } from './pv';
 
@@ -10,14 +10,7 @@ import { bucketize, pvRatios, type PvPoint } from './pv';
 
 const PV_WINDOW_MS = 3 * 3600_000;
 
-const parse = <T>(raw: string | null): T | null => {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-};
+const parse = parseJsonOrNull;
 
 /** Inverter kWp from the site's solar arrays, or the inverter's rating when it has none. */
 const kwpOf = (site: SiteDoc, inverters: DeviceDoc[]): Map<string, number> => {

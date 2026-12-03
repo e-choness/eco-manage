@@ -1,3 +1,4 @@
+import { lazy } from "react"
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { ThemeProvider } from "./components/ui/theme-provider"
 import { Toaster } from "./components/ui/toaster"
@@ -6,12 +7,15 @@ import { Login } from "./pages/Login"
 import { InviteAccept } from "./pages/InviteAccept"
 import { ProtectedRoute } from "./components/ProtectedRoute"
 import { AppShell, RequireRole } from "./shell/AppShell"
-import { Home } from "./pages/Home"
-import { Devices } from "./pages/Devices"
-import { History } from "./pages/History"
-import { Bills } from "./pages/Bills"
-import { Inbox } from "./pages/Inbox"
-import { Settings } from "./pages/Settings"
+
+// Each page loads the first time it's opened (AppShell shows a blank page meanwhile), so signing
+// in doesn't wait for every page's code.
+const Home = lazy(() => import("./pages/Home").then((m) => ({ default: m.Home })))
+const Devices = lazy(() => import("./pages/Devices").then((m) => ({ default: m.Devices })))
+const History = lazy(() => import("./pages/History").then((m) => ({ default: m.History })))
+const Bills = lazy(() => import("./pages/Bills").then((m) => ({ default: m.Bills })))
+const Inbox = lazy(() => import("./pages/Inbox").then((m) => ({ default: m.Inbox })))
+const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })))
 
 
 // Addresses from before P4-02: /dashboard/<page> is now /<page>.

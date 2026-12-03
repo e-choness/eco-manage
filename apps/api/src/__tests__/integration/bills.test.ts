@@ -188,7 +188,7 @@ describe('GET /api/bills/:period/statement', () => {
     const first = await as('manager', request(app).get('/api/bills/2026-08/statement'));
     expect(first.status).toBe(200);
     expect(first.headers['content-type']).toBe('application/pdf');
-    expect(first.headers['content-disposition']).toBe('attachment; filename="statement-2026-08.pdf"');
+    expect(first.headers['content-disposition']).toBe('attachment; filename=statement-2026-08.pdf');
     expect(first.body.subarray(0, 5).toString()).toBe('%PDF-');
     const second = await as('manager', request(app).get('/api/bills/2026-08/statement'));
     expect(second.status).toBe(200);

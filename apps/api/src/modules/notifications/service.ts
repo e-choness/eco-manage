@@ -27,7 +27,7 @@ export const updatePrefs = async (site: SiteDoc, user: { _id: Types.ObjectId | s
     throw new HttpError(422, { error: { code: 422, message: 'Command failure emails are always on for owners and managers' } });
   const before = await getPrefs(site, user);
   const next = { ...before, ...patch };
-  const doc = await NotificationPrefs.findOneAndUpdate({ userId: user._id, siteId: site._id }, { $set: next }, { upsert: true, new: true }).lean<NotificationPrefsDoc>();
+  const doc = await NotificationPrefs.findOneAndUpdate({ userId: user._id, siteId: site._id }, { $set: next }, { upsert: true, returnDocument: 'after' }).lean<NotificationPrefsDoc>();
   await recordAudit({ siteId: site._id, userId: String(user._id), action: 'notifications.update', target: `user:${user._id}`, before, after: next });
   return toPrefs(doc, user.email);
 };

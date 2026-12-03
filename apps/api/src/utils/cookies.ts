@@ -24,7 +24,13 @@ export const readCookie = (req: Request, name: string): string | undefined => {
   for (const part of header.split(';')) {
     const eq = part.indexOf('=');
     if (eq === -1) continue;
-    if (part.slice(0, eq).trim() === name) return decodeURIComponent(part.slice(eq + 1).trim());
+    if (part.slice(0, eq).trim() !== name) continue;
+    const value = part.slice(eq + 1).trim();
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value; // not percent-encoded as expected: compared as is (and so rejected)
+    }
   }
   return undefined;
 };

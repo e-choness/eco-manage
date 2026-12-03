@@ -68,11 +68,13 @@ sequenceDiagram
     A-->>B: 200 {accessToken, user} + a rotated em_rt
     Note over B: a page reload makes the same call to restore the session
     B->>A: POST /api/auth/logout
-    A-->>B: the refresh token revoked, the cookie cleared
+    A-->>B: this device's session ended, the cookie cleared
 ```
 
-- Access tokens last a day and refresh tokens 30 days. The user document stores the current
-  refresh token, so an older (rotated) one is refused.
+- Access tokens last a day and refresh tokens 30 days. Each sign-in starts a session
+  (`authSessions`, in `modules/auth/sessions.ts`) named in its refresh tokens, so devices stay
+  signed in independently. A session keeps the hash of its current token and of those replaced in
+  the last minute (tabs refreshing at the same moment); an older token ends the session.
 - Several requests failing with 401 at once share one refresh call in the web client.
 - **Roles:** `requireRole` finds the caller's membership on the site named in the `X-Site-Id`
   header, or their oldest active membership. Expired memberships count as none.

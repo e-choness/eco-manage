@@ -17,8 +17,8 @@
   <img alt="Node.js 26" src="https://img.shields.io/badge/Node.js-26-5fa04e?logo=nodedotjs&logoColor=white&style=flat-square">
   <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6.0-3178c6?logo=typescript&logoColor=white&style=flat-square">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black&style=flat-square">
-  <img alt="three.js" src="https://img.shields.io/badge/three.js-0.186-000000?logo=threedotjs&logoColor=white&style=flat-square">
-  <img alt="MongoDB 8" src="https://img.shields.io/badge/MongoDB-8-47a248?logo=mongodb&logoColor=white&style=flat-square">
+  <img alt="three.js" src="https://img.shields.io/badge/three.js-0.187-000000?logo=threedotjs&logoColor=white&style=flat-square">
+  <img alt="MongoDB 9" src="https://img.shields.io/badge/MongoDB-9-47a248?logo=mongodb&logoColor=white&style=flat-square">
   <img alt="Redis 8" src="https://img.shields.io/badge/Redis-8-ff4438?logo=redis&logoColor=white&style=flat-square">
   <img alt="MQTT" src="https://img.shields.io/badge/MQTT-TLS-660066?logo=mqtt&logoColor=white&style=flat-square">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white&style=flat-square">

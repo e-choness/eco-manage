@@ -33,6 +33,25 @@ or run `setup.sh` again, which also updates the repository (the compose file and
 and keeps `.env` and the data. Pin a version with `IMAGE_TAG=sha-<commit>` in `.env`. Services
 create any new collections and indexes themselves when they start.
 
+### MongoDB 9
+
+The compose files use MongoDB 9. MongoDB moves to 9.0 only from 8.3 or 8.0 with the matching
+feature compatibility version, so check it before pulling the new image (back up first):
+
+```bash
+dc exec mongodb mongosh --quiet --eval 'db.adminCommand({ getParameter: 1, featureCompatibilityVersion: 1 })'
+```
+
+`8.3` (a database last run by the `mongo:8` image) or `8.0` can move straight to 9. MongoDB 9 then
+runs with that compatibility version, so you can still go back to 8.3 if something is wrong.
+Once it has run well for a while, turn on the 9.0 features:
+
+```bash
+dc exec mongodb mongosh --quiet --eval 'db.adminCommand({ setFeatureCompatibilityVersion: "9.0", confirm: true })'
+```
+
+A demo reset every night can skip all of this: the reset recreates the data.
+
 ## Backups
 
 | What | How |

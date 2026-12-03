@@ -73,15 +73,29 @@ export const siteController = ({ redis, hub, heartbeatMs = 20_000 }: SiteControl
       if (e.type === 'command') noteInbox('active', e.commandId);
       send(e.type, e);
     };
-    const unsubscribe = await hub.subscribe(String(site._id), (e) => (queued ? queued.push(e) : deliver(e)));
-    const heartbeat = setInterval(() => res.write(': heartbeat\n\n'), heartbeatMs);
-    // The response's 'close' is the documented signal that the client has gone away.
+    // The response's 'close' is the documented signal that the client has gone away. Listen
+    // before subscribing: a client that leaves while the subscription is set up must still
+    // release it and stop the heartbeat.
+    let unsubscribe: (() => void) | null = null;
+    let heartbeat: NodeJS.Timeout | null = null;
     res.on('close', () => {
       closed = true;
-      clearInterval(heartbeat);
+      if (heartbeat) clearInterval(heartbeat);
       if (inboxTimer) clearTimeout(inboxTimer);
-      unsubscribe();
+      unsubscribe?.();
     });
+    try {
+      unsubscribe = await hub.subscribe(String(site._id), (e) => (queued ? queued.push(e) : deliver(e)));
+    } catch {
+      // The headers have gone out, so end the stream; the client reconnects.
+      if (!closed) res.end();
+      return;
+    }
+    if (closed) {
+      unsubscribe();
+      return;
+    }
+    heartbeat = setInterval(() => res.write(': heartbeat\n\n'), heartbeatMs);
     try {
       if (!closed) send('snapshot', await buildSnapshot(site, redis));
     } catch {

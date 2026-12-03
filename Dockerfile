@@ -7,7 +7,7 @@
 
 FROM node:26-alpine AS pnpm
 # Node 25+ no longer bundles corepack, so pnpm comes from npm (the version in package.json).
-RUN npm install -g pnpm@12.6.0 && npm cache clean --force
+RUN npm install -g pnpm@12.26.0 && npm cache clean --force
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
@@ -30,7 +30,7 @@ ARG VITE_DEMO=true
 ENV VITE_DEMO=$VITE_DEMO
 RUN pnpm --filter @ecomanage/web build
 
-FROM nginx:1.29-alpine AS web
+FROM nginx:1.31-alpine AS web
 COPY infra/deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-build /repo/apps/web/dist /usr/share/nginx/html
 

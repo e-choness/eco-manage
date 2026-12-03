@@ -1,4 +1,4 @@
-import api, { errorMessage } from './api';
+import api, { errorMessage, setAccessToken } from './api';
 import type { SessionUser } from './types';
 
 // Description: Login user functionality
@@ -34,6 +34,8 @@ export const updateProfile = async (data: { name?: string; theme?: "dark" | "lig
 export const changePassword = async (currentPassword: string, newPassword: string) => {
   try {
     const response = await api.put('/api/auth/password', { currentPassword, newPassword });
+    // The change starts a new session (other devices are signed out): keep its access token.
+    if (response.data?.accessToken) setAccessToken(response.data.accessToken);
     return response.data;
   } catch (error) {
     throw new Error(errorMessage(error), { cause: error });

@@ -32,6 +32,7 @@ import type { SiteEventHub } from './lib/siteEvents';
 import type { OsmLookup } from './modules/site/osm';
 import type { CertSigner } from './modules/gateway/signer';
 import type { ExplainDeps } from './modules/recommendations/llm';
+import { logPath } from './lib/http';
 
 export interface AppDeps {
   env: Pick<Env, 'CORS_ORIGINS' | 'RATE_LIMIT_WINDOW_MS' | 'RATE_LIMIT_MAX' | 'AUTH_RATE_LIMIT_MAX'>;
@@ -99,7 +100,15 @@ export const createApp = ({ env, redis, hub, jobs, objects, gateway, osm, signer
     res.status(404).json({ error: { code: 404, message: 'Not found' } });
   });
 
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: Error & { status?: number; expose?: boolean }, req: Request, res: Response, _next: NextFunction) => {
+    // Client errors raised before a route runs (malformed JSON, a body over the limit) keep
+    // their status; only the message is passed on, never the error's details.
+    const status = typeof err.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (status < 500) {
+      logger.info({ status, path: logPath(req.originalUrl), reason: err.message }, 'rejected request');
+      res.status(status).json({ error: { code: status, message: err.expose ? err.message : 'The request could not be read.' } });
+      return;
+    }
     logger.error({ err: { message: err.message, stack: err.stack } }, 'unhandled error');
     res.status(500).json({ error: { code: 500, message: 'There was an error serving your request.' } });
   });

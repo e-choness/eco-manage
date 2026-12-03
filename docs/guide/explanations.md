@@ -41,3 +41,7 @@ The base URL must be `https://` to a public address: the server makes the call, 
 To let owners use a model on their own network (Ollama, LM Studio, vLLM), set
 `LLM_ALLOW_PRIVATE_URLS=true`, only where site owners are trusted. Saving keys needs
 `SECRETS_KEY`.
+
+With Anthropic as the provider, the key is sent as `Authorization: Bearer <key>` (the Anthropic
+SDK's way since its 1.0 release), not as `X-Api-Key`. A gateway or proxy behind a custom base URL
+must accept the key in that header.

@@ -28,7 +28,7 @@ const byStart = <T extends { start: string }>(list: T[]) => [...list].sort((a, b
 export const putCalendar = async (site: SiteDoc, userId: string, input: CalendarInput): Promise<CalendarView> => {
   const before = await getCalendar(site);
   const next = { ...input, terms: byStart(input.terms), daysOff: byStart(input.daysOff), updatedBy: userId };
-  const doc = await Calendar.findOneAndUpdate({ siteId: site._id }, { $set: next }, { upsert: true, new: true }).lean<CalendarDoc>();
+  const doc = await Calendar.findOneAndUpdate({ siteId: site._id }, { $set: next }, { upsert: true, returnDocument: 'after' }).lean<CalendarDoc>();
   const { updatedAt: _, ...beforeData } = before;
   await recordAudit({ siteId: site._id, userId, action: 'calendar.update', target: `calendar:${site._id}`, before: beforeData, after: input });
   return toView(doc);

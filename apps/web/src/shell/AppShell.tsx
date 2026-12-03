@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { Suspense, type ReactNode } from "react"
 import { Navigate, Outlet } from "react-router-dom"
 import type { Role } from "@ecomanage/shared"
 import { useAuth } from "@/contexts/AuthContext"
@@ -20,7 +20,10 @@ export function AppShell() {
         </a>
         <Rail />
         <div id="content" tabIndex={-1} className="pl-[68px] outline-hidden">
-          <Outlet />
+          {/* Pages load on first visit (App.tsx); the rail stays while one does. */}
+          <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </SiteStreamProvider>

@@ -4,14 +4,43 @@ import type { Mocked } from 'vitest';
  */
 import request from 'supertest';
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
 import { Writable } from 'stream';
 import { createApp } from '../app';
 import { createLogger } from '../config/logger';
 import UserService from '../modules/auth/userService';
-import { generateRefreshToken } from '../utils/auth';
+import { createSession } from '../modules/auth/sessions';
+import { generateAccessToken, generateRefreshToken } from '../utils/auth';
 
 vi.mock('../modules/auth/userService');
 const mockUserService = UserService as Mocked<typeof UserService>;
+
+// Sessions in memory, keeping the current refresh token of each (the real store, with its grace
+// period and reuse detection, is tested against MongoDB in integration/sessions.test.ts).
+const sessions = vi.hoisted(() => new Map<string, { userId: string; token: string }>());
+vi.mock('../modules/auth/sessions', async () => {
+  const { generateRefreshToken: sign } = await import('../utils/auth');
+  let n = 0;
+  return {
+    createSession: vi.fn(async (userId: string) => {
+      const sid = `s${++n}`;
+      sessions.set(sid, { userId, token: sign(userId, sid) });
+      return sessions.get(sid)!.token;
+    }),
+    rotateSession: vi.fn(async (userId: string, sid: string, token: string) => {
+      const s = sessions.get(sid);
+      if (!s || s.userId !== userId || s.token !== token) return null;
+      s.token = sign(userId, sid);
+      return s.token;
+    }),
+    endSession: vi.fn(async (_userId: string, sid: string) => void sessions.delete(sid)),
+    endUserSessions: vi.fn(async (userId: string) => {
+      for (const [sid, s] of sessions) if (s.userId === userId) sessions.delete(sid);
+    }),
+  };
+});
+const signIn = (user: { _id: mongoose.Types.ObjectId }) => createSession(String(user._id));
+const cookieToken = (res: request.Response) => /em_rt=([^;]+)/.exec(String(res.headers['set-cookie']))?.[1];
 
 const env = {
   CORS_ORIGINS: ['http://localhost:5173'],
@@ -36,7 +65,6 @@ const makeUser = (overrides: Record<string, unknown> = {}) => {
   const user = {
     _id,
     email: 'test@example.com',
-    refreshToken: undefined as string | undefined,
     save: vi.fn().mockResolvedValue(undefined),
     toJSON: () => ({ _id, email: 'test@example.com' }),
     ...overrides,
@@ -58,12 +86,32 @@ describe('refresh token cookie', () => {
 
   it('returns 401 from /refresh when the cookie token was rotated away', async () => {
     const user = makeUser();
-    const stale = generateRefreshToken(user as never);
-    user.refreshToken = 'a-newer-token';
+    const stale = await signIn(user);
     mockUserService.get.mockResolvedValue(user as never);
 
-    const res = await request(createApp({ env })).post('/api/auth/refresh').set('Cookie', `em_rt=${stale}`);
+    const app = createApp({ env });
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${stale}`)).status).toBe(200);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${stale}`)).status).toBe(401);
+  });
+
+  it('refuses a refresh token from before sign-in sessions (no session id)', async () => {
+    const user = makeUser();
+    mockUserService.get.mockResolvedValue(user as never);
+    const legacy = jwt.sign({ sub: String(user._id) }, 'test-refresh-secret', { algorithm: 'HS256' });
+
+    const res = await request(createApp({ env })).post('/api/auth/refresh').set('Cookie', `em_rt=${legacy}`);
     expect(res.status).toBe(401);
+  });
+
+  it('keeps several devices signed in at once', async () => {
+    const user = makeUser();
+    const laptop = await signIn(user);
+    const phone = await signIn(user);
+    mockUserService.get.mockResolvedValue(user as never);
+
+    const app = createApp({ env });
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${laptop}`)).status).toBe(200);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${phone}`)).status).toBe(200);
   });
 
   it('sets an httpOnly refresh cookie on login and keeps the refresh token out of the body', async () => {
@@ -85,8 +133,7 @@ describe('refresh token cookie', () => {
 
   it('rotates the cookie on /refresh and returns a new access token', async () => {
     const user = makeUser();
-    const token = generateRefreshToken(user as never);
-    user.refreshToken = token;
+    const token = await signIn(user);
     mockUserService.get.mockResolvedValue(user as never);
 
     const res = await request(createApp({ env })).post('/api/auth/refresh').set('Cookie', `em_rt=${token}`);
@@ -95,20 +142,67 @@ describe('refresh token cookie', () => {
     expect(res.body.accessToken).toEqual(expect.any(String));
     expect(res.body.user).toEqual(expect.objectContaining({ email: 'test@example.com' }));
     expect(String(res.headers['set-cookie'])).toMatch(/^em_rt=/);
-    expect(user.save).toHaveBeenCalled();
+    expect(cookieToken(res)).not.toBe(token);
   });
 
-  it('revokes the stored refresh token and clears the cookie on logout', async () => {
+  it('issues a different refresh token on every rotation, even within the same second', () => {
     const user = makeUser();
-    const token = generateRefreshToken(user as never);
-    user.refreshToken = token;
-    mockUserService.get.mockResolvedValue(user as never);
+    expect(generateRefreshToken(String(user._id), 's1')).not.toBe(generateRefreshToken(String(user._id), 's1'));
+  });
 
-    const res = await request(createApp({ env })).post('/api/auth/logout').set('Cookie', `em_rt=${token}`);
+  it('answers a malformed cookie with 401, not an error', async () => {
+    const res = await request(createApp({ env })).post('/api/auth/refresh').set('Cookie', 'em_rt=%E0%A4%A');
+    expect(res.status).toBe(401);
+  });
+
+  it('ends other sessions when the password changes, and keeps this one', async () => {
+    const user = makeUser();
+    const here = await signIn(user);
+    const elsewhere = await signIn(user);
+    mockUserService.get.mockResolvedValue(user as never);
+    mockUserService.authenticateWithPassword.mockResolvedValue(user as never);
+    mockUserService.setPassword.mockResolvedValue(user as never);
+
+    const app = createApp({ env });
+    const res = await request(app)
+      .put('/api/auth/password')
+      .set('Authorization', `Bearer ${generateAccessToken(user as never)}`)
+      .send({ currentPassword: 'old-password', newPassword: 'a-new-password' });
 
     expect(res.status).toBe(200);
-    expect(user.refreshToken).toBeUndefined();
+    expect(res.body.accessToken).toEqual(expect.any(String));
+    const fresh = cookieToken(res);
+    expect(fresh).toEqual(expect.any(String));
+    for (const old of [here, elsewhere]) {
+      expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${old}`)).status).toBe(401);
+    }
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${fresh}`)).status).toBe(200);
+  });
+
+  it('refuses a deactivated account, even with a valid access token or refresh cookie', async () => {
+    const user = makeUser({ isActive: false });
+    const token = await signIn(user);
+    mockUserService.get.mockResolvedValue(user as never);
+
+    const app = createApp({ env });
+    expect((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${generateAccessToken(user as never)}`)).status).toBe(401);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${token}`)).status).toBe(401);
+  });
+
+  it('ends this session and clears the cookie on logout', async () => {
+    const user = makeUser();
+    const token = await signIn(user);
+    const other = await signIn(user);
+    mockUserService.get.mockResolvedValue(user as never);
+
+    const app = createApp({ env });
+    const res = await request(app).post('/api/auth/logout').set('Cookie', `em_rt=${token}`);
+
+    expect(res.status).toBe(200);
     expect(String(res.headers['set-cookie'])).toMatch(/em_rt=;/);
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${token}`)).status).toBe(401);
+    // Signing out on one device leaves the others signed in.
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', `em_rt=${other}`)).status).toBe(200);
   });
 });
 
@@ -150,6 +244,19 @@ describe('CORS and headers', () => {
     const res = await request(createApp({ env })).get('/ping');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['content-security-policy']).toBeDefined();
+  });
+});
+
+describe('client errors', () => {
+  it('answers malformed JSON with 400 and logs it as a rejected request, not a server error', async () => {
+    const { logger, text } = captureLogs();
+    const res = await request(createApp({ env, logger }))
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": "test@example.com",');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe(400);
+    expect(text()).not.toContain('unhandled error');
   });
 });
 

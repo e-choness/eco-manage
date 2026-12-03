@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
-import { handle, HttpError, parse, userIdOf, paramOf } from '../../lib/http';
+import { handle, HttpError, parse, sendDownload, userIdOf, paramOf } from '../../lib/http';
 import type { JobClient } from '../../lib/jobs';
 import type { AuthenticatedRequest } from '../../middleware/auth';
 import * as bills from './service';
@@ -45,13 +45,7 @@ export const billsController = (jobs?: JobClient) => ({
 
   statement: handle(FALLBACK, async (req, res) => {
     const { filename, stream } = await bills.statement(siteOf(req), periodOf(req), jobs);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    await new Promise<void>((resolve, reject) => {
-      stream.once('error', reject);
-      stream.once('end', resolve);
-      stream.pipe(res);
-    });
+    await sendDownload(res, { filename, contentType: 'application/pdf', stream });
   }),
 
   // A file (multipart `file`) is read by the worker: 202. A JSON {totalCents} is stored as typed: 200.

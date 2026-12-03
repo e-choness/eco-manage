@@ -213,7 +213,7 @@ export const approve = async (deps: RecDeps, site: SiteDoc, userId: string, role
         commandId: command._id,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean<RecommendationDoc>();
   if (!updated) {
     // Someone else decided first.
@@ -240,7 +240,7 @@ export const decline = async (deps: RecDeps, site: SiteDoc, userId: string, role
   const updated = await Recommendation.findOneAndUpdate(
     { _id: rec._id, status: 'proposed' },
     { $set: { status: 'declined', declineReason: reason, decidedBy: userId, decidedAt: now } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean<RecommendationDoc>();
   if (!updated) throw fail(409, 'Someone else decided on it first');
   await recordAudit({ siteId: site._id, userId, action: 'recommendation.decline', target: `recommendation:${rec._id}`, after: { reason } });

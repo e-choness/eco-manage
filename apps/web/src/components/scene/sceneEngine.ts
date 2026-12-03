@@ -54,21 +54,24 @@ export const hasWebGL = (): boolean => {
 }
 
 /**
- * An uploaded site model (P5-02): a GLB with Draco meshes and KTX2 textures, decoded by the files
- * the app serves under /decoders. Its URL changes with every upload, so the browser can cache it.
+ * An uploaded site model (P5-02): a GLB with Draco meshes and KTX2 textures. The loaders find
+ * their decoders through import.meta.url, so the build bundles them under /assets like any other
+ * file and nothing loads from a CDN. The model's URL changes with every upload, so the browser
+ * can cache it.
  */
 // One loader for the page: the decoders are workers, and three.js wants a single KTX2 loader.
 let gltfLoader: Promise<import("three/examples/jsm/loaders/GLTFLoader.js").GLTFLoader> | null = null
 const loadUploadedModel = async (renderer: Three.WebGLRenderer, url: string) => {
   gltfLoader ??= (async () => {
-    const [{ GLTFLoader }, { DRACOLoader }, { KTX2Loader }] = await Promise.all([
+    const [{ GLTFLoader }, { DRACOLoader, DRACO_GLTF_CONFIG }, { KTX2Loader }] = await Promise.all([
       import("three/examples/jsm/loaders/GLTFLoader.js"),
       import("three/examples/jsm/loaders/DRACOLoader.js"),
       import("three/examples/jsm/loaders/KTX2Loader.js"),
     ])
-    const draco = new DRACOLoader().setDecoderPath("/decoders/draco/")
+    // The decoder built for glTF, smaller than the general one.
+    const draco = new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)
     // The texture formats this GPU can take are the same for every renderer on the page.
-    const ktx2 = new KTX2Loader().setTranscoderPath("/decoders/basis/").detectSupport(renderer)
+    const ktx2 = new KTX2Loader().detectSupport(renderer)
     return new GLTFLoader().setDRACOLoader(draco).setKTX2Loader(ktx2)
   })()
   return (await gltfLoader).loadAsync(url)

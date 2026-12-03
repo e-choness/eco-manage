@@ -207,7 +207,7 @@ services:
   # Prints report PDFs from HTML (P5-01): headless Chromium in its own container, JavaScript off,
   # and Chromium may open only its own temporary files, so report text can't make it fetch anything.
   gotenberg:
-    image: gotenberg/gotenberg:8.37.0
+    image: gotenberg/gotenberg:9.11.1
     command:
       - gotenberg
       - --chromium-disable-javascript=true
@@ -222,15 +222,16 @@ services:
 
   # S3-compatible object storage for 3D models (P5-02). Processed models are public under
   # `models/` (the web app reaches them through /cdn, standing in for a CDN); originals under
-  # `uploads/` are private. RustFS (Apache 2.0); any S3 store works. Console on :9001.
+  # `uploads/` are private. RustFS (Apache 2.0); any S3 store works. Console on localhost:19001
+  # (Windows can reserve 9001 like 8883; override with OBJECTS_CONSOLE_HOST_PORT).
   objects:
-    image: rustfs/rustfs:1.0.0
+    image: rustfs/rustfs:1.0.7
     environment:
       RUSTFS_ACCESS_KEY: ecomanage
       RUSTFS_SECRET_KEY: ecomanage-dev-secret
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
-      - "9001:9001"
+      - "${OBJECTS_CONSOLE_HOST_PORT:-19001}:9001"
     volumes:
       - objects_data:/data
     healthcheck:
@@ -285,7 +286,7 @@ services:
 
   # Catches every email in development (P2-09): web UI and API at http://localhost:8025.
   mailpit:
-    image: axllent/mailpit:v1.31.3
+    image: axllent/mailpit:v1.34.1
     ports:
       - "8025:8025"
     environment:
@@ -293,7 +294,7 @@ services:
     restart: unless-stopped
 
   mongodb:
-    image: mongo:8
+    image: mongo:9
     ports:
       - "27017:27017"
     volumes:
@@ -328,7 +329,7 @@ services:
     restart: "no"
 
   mosquitto:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.23
     ports:
       # 8883 falls in a Windows reserved port range on some hosts, so the host side is 18883.
       - "${MQTT_HOST_PORT:-18883}:8883"

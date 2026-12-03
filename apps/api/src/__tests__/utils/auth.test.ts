@@ -43,7 +43,7 @@ describe('Auth Utilities', () => {
       expect(mockJwt.sign).toHaveBeenCalledWith(
         { sub: mockUser._id?.toString() },
         'test-jwt-secret',
-        { expiresIn: '1d' }
+        { expiresIn: '1d', algorithm: 'HS256' }
       );
     });
 
@@ -62,23 +62,23 @@ describe('Auth Utilities', () => {
       const mockToken = 'mock-refresh-token';
       mockJwt.sign.mockReturnValue(mockToken);
 
-      const token = generateRefreshToken(mockUser as IUser);
+      const token = generateRefreshToken(String(mockUser._id), 'session-1');
 
       expect(token).toBe(mockToken);
       expect(mockJwt.sign).toHaveBeenCalledWith(
-        { sub: mockUser._id?.toString() },
+        { sub: mockUser._id?.toString(), sid: 'session-1' },
         'test-refresh-secret',
-        { expiresIn: '30d' }
+        { expiresIn: '30d', algorithm: 'HS256', jwtid: expect.any(String) }
       );
     });
 
     it('should have longer expiration than access token', () => {
       mockJwt.sign.mockReturnValue('token');
 
-      generateRefreshToken(mockUser as IUser);
+      generateRefreshToken(String(mockUser._id), 'session-1');
 
       const call = mockJwt.sign.mock.calls[0];
-      expect(call[2]).toEqual({ expiresIn: '30d' });
+      expect(call[2]).toMatchObject({ expiresIn: '30d' });
     });
   });
 
@@ -94,7 +94,7 @@ describe('Auth Utilities', () => {
       const result = verifyAccessToken('valid-token');
 
       expect(result).toEqual(mockPayload);
-      expect(mockJwt.verify).toHaveBeenCalledWith('valid-token', 'test-jwt-secret');
+      expect(mockJwt.verify).toHaveBeenCalledWith('valid-token', 'test-jwt-secret', { algorithms: ['HS256'] });
     });
 
     it('should throw error for invalid token', () => {
@@ -126,7 +126,7 @@ describe('Auth Utilities', () => {
       const result = verifyRefreshToken('valid-refresh-token');
 
       expect(result).toEqual(mockPayload);
-      expect(mockJwt.verify).toHaveBeenCalledWith('valid-refresh-token', 'test-refresh-secret');
+      expect(mockJwt.verify).toHaveBeenCalledWith('valid-refresh-token', 'test-refresh-secret', { algorithms: ['HS256'] });
     });
 
     it('should throw error for invalid refresh token', () => {

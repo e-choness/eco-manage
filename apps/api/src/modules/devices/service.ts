@@ -117,7 +117,7 @@ export const updateDevice = async (siteId: string, userId: string, id: string, p
   if (!before) return { ok: false, reason: 'not-found' };
   const check = checkProfile(patch.profileId, before.type);
   if (check !== 'ok') return { ok: false, reason: check };
-  const after = await Device.findOneAndUpdate({ _id: id, siteId }, { $set: patch }, { new: true }).lean<DeviceDoc>();
+  const after = await Device.findOneAndUpdate({ _id: id, siteId }, { $set: patch }, { returnDocument: 'after' }).lean<DeviceDoc>();
   if (!after) return { ok: false, reason: 'not-found' };
   const view = toView(after, null);
   await recordAudit({ siteId, userId, action: 'device.update', target: `device:${id}`, before: toView(before, null), after: view });
@@ -188,7 +188,7 @@ export const commissionDevice = async (gateway: GatewayLink | undefined, siteId:
     .map((c) => ({ name: c.name, pass: c.pass }));
   let doc = d;
   if (r.ok) {
-    doc = (await Device.findOneAndUpdate({ _id: id, siteId }, { $set: { status: 'live', commissionedAt: new Date(), commissionedBy: userId } }, { new: true }).lean<DeviceDoc>()) ?? d;
+    doc = (await Device.findOneAndUpdate({ _id: id, siteId }, { $set: { status: 'live', commissionedAt: new Date(), commissionedBy: userId } }, { returnDocument: 'after' }).lean<DeviceDoc>()) ?? d;
     await recordAudit({ siteId, userId, action: 'device.commission', target: `device:${id}`, after: { checks } });
   }
   return { ok: r.ok, checks, error: r.ok ? null : (r.error ?? 'A check failed'), device: toView(doc, null) };

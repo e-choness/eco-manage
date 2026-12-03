@@ -4,6 +4,7 @@ import { currentDemand } from '@ecomanage/recs';
 import {
   batteryLive,
   billingPeriod,
+  parseJsonOrNull,
   siteFlows,
   type DeviceStatus,
   type DeviceType,
@@ -16,14 +17,7 @@ const latestKey = (deviceId: string) => `latest:${deviceId}`;
 const gatewayKey = (siteId: string) => `gw:${siteId}`;
 const GATEWAY_ONLINE_MS = 90_000; // the gateway reports every 30 s
 
-const parse = <T>(raw: string | null): T | null => {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-};
+const parse = parseJsonOrNull;
 
 /** Everything the Home page needs on load (Data and Device Audit §5). */
 export const buildSnapshot = async (site: SiteDoc, redis: Redis, now = new Date()): Promise<SiteSnapshot> => {

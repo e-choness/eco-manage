@@ -24,7 +24,7 @@ them.
 | ingest, rules, worker | | The background services, `tsx watch` |
 | simulator | <http://localhost:4100/sim/state> | The simulated Maple Grove School and its control API |
 | mailpit | <http://localhost:8025> | Every email the stack sends |
-| objects | <http://localhost:9001> | Object storage console (user `ecomanage`, password `ecomanage-dev-secret`) |
+| objects | <http://localhost:19001> | Object storage console (user `ecomanage`, password `ecomanage-dev-secret`) |
 | mongodb, redis | `localhost:27017`, `localhost:6379` | |
 | mosquitto | `localhost:18883` | MQTT over TLS (8883 inside the network; some Windows hosts reserve 8883) |
 | gotenberg, modelconv | | PDF printing and the 3D converter, reachable by the worker only |
@@ -96,7 +96,7 @@ See [Simulator](./simulator.md) for every fault and what it does.
 # 1. edit the package.json of the app or package
 # 2. refresh the lockfile without installing on the host
 docker run --rm -v "$PWD":/repo -w /repo node:26-alpine \
-  sh -c "npm install -g pnpm@12.6.0 && pnpm install --lockfile-only"
+  sh -c "npm install -g pnpm@12.26.0 && pnpm install --lockfile-only"
 # 3. rebuild the dev image and recreate the containers with fresh node_modules volumes
 docker compose build
 docker compose up -d --force-recreate -V

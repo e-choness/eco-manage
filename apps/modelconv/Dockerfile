@@ -16,7 +16,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* /tmp/ktx.deb /root/.cache
 
 # Node 25+ no longer bundles corepack, so pnpm comes from npm (the version in package.json).
-RUN npm install -g pnpm@12.6.0 && npm cache clean --force
+RUN npm install -g pnpm@12.26.0 && npm cache clean --force
 WORKDIR /repo
 
 # Only the converter's dependencies, from the workspace lockfile.

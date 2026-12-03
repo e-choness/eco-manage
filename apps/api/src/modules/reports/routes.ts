@@ -1,7 +1,7 @@
 import { Router, type Response } from 'express';
 import { fileInfo, openFile } from '@ecomanage/db';
 import { reportCreate, type Role } from '@ecomanage/shared';
-import { handle, HttpError, parseBody, userIdOf, paramOf } from '../../lib/http';
+import { handle, HttpError, parseBody, sendDownload, userIdOf, paramOf } from '../../lib/http';
 import type { JobClient } from '../../lib/jobs';
 import type { AuthenticatedRequest } from '../../middleware/auth';
 import { requireRole } from '../../middleware/roles';
@@ -14,14 +14,7 @@ const roleOf = (req: AuthenticatedRequest) => req.membership!.role as Role;
 const sendFile = async (res: Response, fileId: string, format: string, siteId: string) => {
   const info = await fileInfo(fileId);
   if (!info || info.metadata.siteId !== siteId) throw new HttpError(404, { error: { code: 404, message: 'Report file not found' } });
-  res.setHeader('Content-Type', CONTENT_TYPE[format as keyof typeof CONTENT_TYPE]);
-  res.setHeader('Content-Disposition', `attachment; filename="${info.filename}"`);
-  await new Promise<void>((resolve, reject) => {
-    const stream = openFile(fileId);
-    stream.once('error', reject);
-    stream.once('end', resolve);
-    stream.pipe(res);
-  });
+  await sendDownload(res, { filename: info.filename, contentType: CONTENT_TYPE[format as keyof typeof CONTENT_TYPE], stream: openFile(fileId) });
 };
 
 // Everyone can make and read reports; removing one is for its creator or the owner (Backend

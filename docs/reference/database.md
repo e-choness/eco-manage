@@ -1,12 +1,12 @@
 # Database
 
-MongoDB 8, database `ecomanage`. The Mongoose models are in
+MongoDB 9, database `ecomanage`. The Mongoose models are in
 [`packages/db/src/models.ts`](https://github.com/e-choness/eco-manage/blob/main/packages/db/src/models.ts)
-(users in `apps/api/src/modules/auth/model.ts`), shared by the API and the services; the plain
+(users and sign-in sessions in `apps/api/src/modules/auth/`), shared by the API and the services; the plain
 types are in `packages/shared/src/models.ts`. `initModels()` creates the collections (the
 time-series one has to be created explicitly) and their indexes; every service calls it at start.
 
-Everything except `users` belongs to a site through `siteId`. Times are stored in UTC; local
+Everything except `users` and `authSessions` belongs to a site through `siteId`. Times are stored in UTC; local
 dates (`YYYY-MM-DD`) and times (`HH:mm`) are in the site's time zone. Money is whole cents.
 
 ## users
@@ -20,7 +20,6 @@ dates (`YYYY-MM-DD`) and times (`HH:mm`) are in the site's time zone. Money is w
 | `createdAt`    | Date    | immutable                                                |
 | `lastLoginAt`  | Date    | updated on each password login                           |
 | `isActive`     | boolean | default `true`                                           |
-| `refreshToken` | string  | current refresh token, **unique, sparse**; never returned |
 
 ## Collections
 
@@ -53,6 +52,7 @@ dates (`YYYY-MM-DD`) and times (`HH:mm`) are in the site's time zone. Money is w
 | `exports`        | siteId, userId, from, to (local dates), includeCost, status (queued, done, failed), fileId (GridFS, kind export), rows, error, large, emailedAt | {siteId, createdAt: -1}, {status, large, emailedAt} |
 | `reports`        | siteId, createdBy, name, from, to, sections, format (pdf, csv, xlsx), schedule (once, weekly, monthly), recipients, notes, status (waiting, ready, failed), fileId, lastRunAt; last 24 files in files[] | {siteId, createdAt: -1} |
 | `auditEvents`    | siteId, userId (null for system actions), action, target, before, after, ts | {siteId, ts: -1} |
+| `authSessions`   | _id (the session id in its refresh tokens), userId, tokenHash (SHA-256 of the current refresh token), recent [{hash, until}] (tokens replaced in the last minute), createdAt, lastUsedAt, expiresAt. One per signed-in device, at most 10 per user | {userId, lastUsedAt: -1}; expires at expiresAt |
 
 ## Files
 
@@ -80,6 +80,7 @@ Nothing in Redis is needed for a restore; it rebuilds itself.
 | ---- | ---- |
 | `telemetry` | 13 months |
 | `forecasts` | 30 days |
+| `authSessions` | 30 days after their last use |
 | Report files | The last 24 per report |
 | Everything else | Until deleted |
 

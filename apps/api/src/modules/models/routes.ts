@@ -12,8 +12,9 @@ import { createUpload, deleteUpload, getUpload, listUploads, useUpload, type Upl
 const FALLBACK = { status: 500, body: { error: { code: 500, message: 'Model upload request failed' } } };
 
 /** One `file` field in memory; over 30 MB is refused with the reason (413). */
+const oneModelFile = multer({ storage: multer.memoryStorage(), limits: { fileSize: MODEL_MAX_BYTES, files: 1 } }).single('file');
 const modelFile: RequestHandler = (req, res, next) =>
-  multer({ storage: multer.memoryStorage(), limits: { fileSize: MODEL_MAX_BYTES, files: 1 } }).single('file')(req, res, (err: unknown) => {
+  oneModelFile(req, res, (err: unknown) => {
     if (!err) return next();
     const tooBig = err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE';
     res.status(tooBig ? 413 : 400).json({

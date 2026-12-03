@@ -35,7 +35,13 @@ export class SiteEventHub {
     if (!set) {
       set = new Set();
       this.listeners.set(channel, set);
-      await this.sub.subscribe(channel);
+      try {
+        await this.sub.subscribe(channel);
+      } catch (err) {
+        // Not subscribed: forget the channel, so the next listener tries again.
+        if (this.listeners.get(channel) === set && set.size === 0) this.listeners.delete(channel);
+        throw err;
+      }
     }
     set.add(fn);
     return () => {
