@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { Redis } from 'ioredis';
 import { connectDB } from './config/database';
 import { loadEnv } from './config/env';
@@ -75,13 +76,24 @@ const server = app.listen(env.PORT, () => {
   logger.info(`Server running at http://localhost:${env.PORT}`);
 });
 
-process.on('SIGINT', () => {
-  logger.info('Graceful shutdown initiated...');
-  void hub?.close();
-  void jobs?.close();
-  void gateway?.close();
-  redis?.disconnect();
-  server.close(() => process.exit(0));
-});
+// `docker stop` sends SIGTERM, Ctrl+C SIGINT. New connections are refused at once; live streams
+// (SSE) never end on their own, so they aren't waited for: they close when the process exits,
+// after the queues, the broker, Redis and MongoDB have been let go.
+let stopping = false;
+const shutdown = (signal: NodeJS.Signals) => {
+  if (stopping) return;
+  stopping = true;
+  logger.info({ signal }, 'shutting down');
+  server.close();
+  server.closeIdleConnections();
+  void Promise.allSettled([hub?.close(), jobs?.close(), gateway?.close()])
+    .then(() => {
+      redis?.disconnect();
+      return mongoose.disconnect();
+    })
+    .finally(() => process.exit(0));
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 export default app;

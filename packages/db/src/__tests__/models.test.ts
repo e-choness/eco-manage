@@ -10,6 +10,7 @@ import {
   SiteModel,
   Telemetry,
   TELEMETRY_TTL_SECONDS,
+  featureCompatibility,
   initModels,
   recordAudit,
 } from '../index'
@@ -117,5 +118,15 @@ describe('telemetry and audit', () => {
     expect(ev).toMatchObject({ action: 'device.update', before: { name: 'A' }, after: { name: 'Roof east' }, userId: null })
     await recordAudit({ siteId, userId: null, action: 'x', target: 'y' })
     expect((await AuditEvent.findOne({ siteId, action: 'x' }).lean())?.before).toBeNull()
+  })
+})
+
+describe('feature compatibility', () => {
+  it('reports the server version and whether its features are turned on', async () => {
+    const fcv = await featureCompatibility()
+    expect(fcv).not.toBeNull()
+    expect(fcv!.server).toMatch(/^\d+\.\d+\.\d+/)
+    expect(fcv!.fcv).toMatch(/^\d+\.\d+$/)
+    expect(fcv!.behind).toBe(!fcv!.server.startsWith(`${fcv!.fcv}.`))
   })
 })

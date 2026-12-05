@@ -29,7 +29,7 @@
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
     "ioredis": "^6.1.1",
-    "mongoose": "^9.13.1",
+    "mongoose": "^9.13.2",
     "pino": "^10.4.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

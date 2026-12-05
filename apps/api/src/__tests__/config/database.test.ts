@@ -5,13 +5,17 @@
  */
 
 import mongoose from 'mongoose';
-import { initModels } from '@ecomanage/db';
+import { featureCompatibility, initModels } from '@ecomanage/db';
 import { connectDB } from '../../config/database';
+import { logger } from '../../config/logger';
 
 // A plain stand-in for mongoose: its `connection` is replaced per test.
 vi.mock('mongoose', () => ({ default: { connect: vi.fn(), connection: {} } }));
 // Collections and indexes are made after connecting (Mongoose's automatic creation is off).
-vi.mock('@ecomanage/db', () => ({ initModels: vi.fn(async () => undefined) }));
+vi.mock('@ecomanage/db', () => ({
+  initModels: vi.fn(async () => undefined),
+  featureCompatibility: vi.fn(async () => ({ server: '9.0.8', fcv: '9.0', behind: false })),
+}));
 
 const mockMongoose = vi.mocked(mongoose) as unknown as { connect: ReturnType<typeof vi.fn>; connection: unknown };
 const connectionWith = (on = vi.fn()) => ({ on, close: vi.fn(async () => undefined) });
@@ -26,6 +30,7 @@ describe('Database Configuration', () => {
 
   afterEach(() => {
     process.env = originalEnv;
+    vi.restoreAllMocks();
   });
 
   describe('connectDB', () => {
@@ -40,23 +45,34 @@ describe('Database Configuration', () => {
     });
 
     it('should log successful connection', async () => {
-      const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      const info = vi.spyOn(logger, 'info');
       mockMongoose.connect.mockResolvedValue({ connection: { host: 'mongodb-server' } });
       mockMongoose.connection = connectionWith();
 
       await connectDB();
 
-      expect(consoleLogSpy).toHaveBeenCalledWith('MongoDB Connected: mongodb-server');
+      expect(info).toHaveBeenCalledWith({ host: 'mongodb-server' }, 'MongoDB connected');
+    });
+
+    it('warns when the database still runs with an older version’s features', async () => {
+      const warn = vi.spyOn(logger, 'warn');
+      vi.mocked(featureCompatibility).mockResolvedValueOnce({ server: '9.0.8', fcv: '8.3', behind: true });
+      mockMongoose.connect.mockResolvedValue({ connection: { host: 'localhost' } });
+      mockMongoose.connection = connectionWith();
+
+      await connectDB();
+
+      expect(warn).toHaveBeenCalledWith(expect.objectContaining({ fcv: '8.3' }), expect.stringContaining('feature compatibility 8.3'));
     });
 
     it('should handle connection errors and exit', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const fatal = vi.spyOn(logger, 'fatal');
       const processExitSpy = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
       mockMongoose.connect.mockRejectedValue(new Error('Connection failed'));
 
       await connectDB();
 
-      expect(consoleErrorSpy).toHaveBeenCalled();
+      expect(fatal).toHaveBeenCalledWith({ err: 'Connection failed' }, 'MongoDB connection failed');
       expect(processExitSpy).toHaveBeenCalledWith(1);
     });
 

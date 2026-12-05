@@ -35,6 +35,10 @@ Notable changes to EcoManage, newest first. The format follows
 - Every dependency is up to date, including MongoDB 9, Gotenberg 9 for report PDFs, VitePress 2
   for the documentation, Vite 8.4, the Anthropic SDK 1.x and Playwright 1.65. Existing databases
   move to MongoDB 9 as described in [Operations](./deploy/operations.md#mongodb-9).
+- MongoDB is pinned to 9.0.8, Mosquitto moves to 2.1, and the 3D model converter runs on Debian 13
+  with IfcOpenShell 0.9.
+- The API warns when it starts if MongoDB still runs with an older version's features, until they
+  are raised as described in [Operations](./deploy/operations.md#mongodb-9).
 - With Anthropic as the explanations provider, the API key is sent as `Authorization: Bearer`; a
   gateway behind a custom base URL must accept it there.
 - Each device stays signed in on its own: signing in on another one no longer signs the first
@@ -44,9 +48,11 @@ Notable changes to EcoManage, newest first. The format follows
 - Passwords need at least 8 characters when they are changed, as for new accounts.
 - The object storage console in development is on `localhost:19001`, out of the port range Windows
   can reserve.
+- The API's port in development can be moved with `API_HOST_PORT` when Windows reserves 3000.
 
 ### Fixed
 
+- The API shuts down cleanly when its container stops, instead of being killed after the timeout.
 - Files whose names have accents or other non-ASCII characters download under their own name.
 - A download stopped part way no longer leaves the file open on the server.
 - Leaving the live view while it connects no longer leaves its subscription and heartbeat running.

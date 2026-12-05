@@ -84,12 +84,14 @@ to `/api/auth`. Check that:
 - the browser keeps cookies for `localhost`;
 - `CORS_ORIGINS` includes the page origin if you call the API from somewhere else.
 
-### Port 8883 or 9001 is not available
+### Port 3000, 8883 or 9001 is not available
 
 Windows (Hyper-V) reserves ranges of ports, which can change after a restart; `netsh int ipv4
 show excludedportrange protocol=tcp` lists them. So the broker is published on `localhost:18883`
 (override with `MQTT_HOST_PORT`) and the object storage console on `localhost:19001` (override
-with `OBJECTS_CONSOLE_HOST_PORT`). Containers use `mosquitto:8883` and `objects:9001`.
+with `OBJECTS_CONSOLE_HOST_PORT`). The API keeps `localhost:3000`, which a reserved range can also
+cover: set `API_HOST_PORT` (for example `13000`). The app itself is unaffected, because the web
+server reaches the API inside Docker. Containers use `api:3000`, `mosquitto:8883` and `objects:9001`.
 
 ### Code changes are not picked up
 

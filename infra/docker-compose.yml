@@ -40,7 +40,8 @@ services:
     <<: [*workspace, *api-env]
     command: ["pnpm", "--filter", "@ecomanage/api", "dev"]
     ports:
-      - "3000:3000"
+      # Windows can reserve 3000 too (see the broker below); override with API_HOST_PORT.
+      - "${API_HOST_PORT:-3000}:3000"
     environment:
       <<: *workspace-env
       DATABASE_URL: mongodb://mongodb:27017/ecomanage
@@ -207,7 +208,7 @@ services:
   # Prints report PDFs from HTML (P5-01): headless Chromium in its own container, JavaScript off,
   # and Chromium may open only its own temporary files, so report text can't make it fetch anything.
   gotenberg:
-    image: gotenberg/gotenberg:9.11.1
+    image: gotenberg/gotenberg:9.12.0
     command:
       - gotenberg
       - --chromium-disable-javascript=true
@@ -294,7 +295,7 @@ services:
     restart: unless-stopped
 
   mongodb:
-    image: mongo:9
+    image: mongo:9.0.8
     ports:
       - "27017:27017"
     volumes:
@@ -318,7 +319,7 @@ services:
     restart: unless-stopped
 
   mqtt-certs:
-    image: alpine:3.24
+    image: alpine:3.25
     command: ["sh", "/gen-certs.sh"]
     environment:
       # Space-separated site ids that get a gateway certificate (CN = site id).
@@ -329,7 +330,7 @@ services:
     restart: "no"
 
   mosquitto:
-    image: eclipse-mosquitto:2.0.23
+    image: eclipse-mosquitto:2.1.4-alpine
     ports:
       # 8883 falls in a Windows reserved port range on some hosts, so the host side is 18883.
       - "${MQTT_HOST_PORT:-18883}:8883"

@@ -18,7 +18,7 @@
     "@ecomanage/recs": "workspace:*",
     "@ecomanage/shared": "workspace:*",
     "ioredis": "^6.1.1",
-    "mongoose": "^9.13.1",
+    "mongoose": "^9.13.2",
     "mqtt": "^5.17.0",
     "pino": "^10.4.0",
     "tsx": "^4.23.15",
