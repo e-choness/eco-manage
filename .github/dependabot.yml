@@ -37,8 +37,12 @@ updates:
     cooldown:
       default-days: 2
 
+  # The development stack and the hosted demo pin the same upstream images; keep them in step.
   - package-ecosystem: docker-compose
-    directory: /infra
+    directories: [/infra, /infra/deploy]
+    groups:
+      compose-images:
+        patterns: ["*"]
     schedule:
       interval: weekly
     cooldown:

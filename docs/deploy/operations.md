@@ -35,8 +35,9 @@ create any new collections and indexes themselves when they start.
 
 ### MongoDB 9
 
-The compose files use MongoDB 9. MongoDB moves to 9.0 only from 8.3 or 8.0 with the matching
-feature compatibility version, so check it before pulling the new image (back up first):
+The compose files use MongoDB 9.0, pinned to a patch release like the other images. MongoDB moves
+to 9.0 only from 8.3 or 8.0 with the matching feature compatibility version, so check it before
+pulling the new image (back up first):
 
 ```bash
 dc exec mongodb mongosh --quiet --eval 'db.adminCommand({ getParameter: 1, featureCompatibilityVersion: 1 })'
@@ -44,6 +45,7 @@ dc exec mongodb mongosh --quiet --eval 'db.adminCommand({ getParameter: 1, featu
 
 `8.3` (a database last run by the `mongo:8` image) or `8.0` can move straight to 9. MongoDB 9 then
 runs with that compatibility version, so you can still go back to 8.3 if something is wrong.
+Until it is raised, the API logs a warning when it starts ("runs at feature compatibility 8.3").
 Once it has run well for a while, turn on the 9.0 features:
 
 ```bash

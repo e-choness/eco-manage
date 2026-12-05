@@ -8,7 +8,7 @@ const { ObjectId } = Schema.Types;
 
 // Collections and indexes are made by initModels() when an app starts, in order. Mongoose's own
 // background creation would race it (and a test's dropDatabase), which breaks time-series
-// collections on MongoDB 8.
+// collections (seen on MongoDB 8 and 9).
 mongoose.set('autoCreate', false);
 mongoose.set('autoIndex', false);
 
@@ -772,6 +772,34 @@ export type AuditEventDoc = InferSchemaType<typeof auditSchema> & { _id: Types.O
 export const AuditEvent = mongoose.model('AuditEvent', auditSchema, 'auditEvents');
 
 export const v2Models = [Site, Gateway, Membership, Invite, Device, DeviceProfile, Telemetry, Interval15, Tariff, Bill, Calendar, Alert, RuleMute, Maintenance, Command, NotificationPrefs, Email, Forecast, RuleConfig, FleetVehicle, Recommendation, LlmUsage, SiteModel, ModelUpload, Export, Report, AuditEvent] as const;
+
+export interface FeatureCompatibility {
+  /** The server's version, e.g. 9.0.8. */
+  server: string;
+  /** The feature compatibility version, e.g. 9.0, or 8.3 for a database carried over from 8.3. */
+  fcv: string;
+  /** True when the database still runs with an older version's features. */
+  behind: boolean;
+}
+
+/**
+ * The server's version and feature compatibility version, or null when the account may not read
+ * them (managed services can refuse getParameter).
+ */
+export const featureCompatibility = async (): Promise<FeatureCompatibility | null> => {
+  const admin = mongoose.connection.db?.admin();
+  if (!admin) return null;
+  try {
+    const [{ version }, param] = await Promise.all([
+      admin.command({ buildInfo: 1 }) as Promise<{ version: string }>,
+      admin.command({ getParameter: 1, featureCompatibilityVersion: 1 }) as Promise<{ featureCompatibilityVersion: { version: string } }>,
+    ]);
+    const fcv = param.featureCompatibilityVersion.version;
+    return { server: version, fcv, behind: fcv !== version.split('.').slice(0, 2).join('.') };
+  } catch {
+    return null;
+  }
+};
 
 /** Creates collections (the time-series one needs explicit creation) and indexes. */
 export const initModels = async (): Promise<void> => {
