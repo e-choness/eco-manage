@@ -190,7 +190,7 @@ services:
     restart: unless-stopped
 
   gotenberg:
-    image: gotenberg/gotenberg:9.12.0
+    image: gotenberg/gotenberg:9.13.0
     command:
       - gotenberg
       - --chromium-disable-javascript=true
@@ -201,7 +201,7 @@ services:
   # Every email the demo sends stays here: http://localhost:8025 over SSH. Set SMTP_URL to send
   # real mail instead.
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.0
     ports:
       - "127.0.0.1:8025:8025"
     environment:
@@ -223,7 +223,7 @@ services:
     restart: unless-stopped
 
   mongodb:
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     # The demo's data is small; leave memory for the rest of the stack.
     command: ["--wiredTigerCacheSizeGB", "1"]
     volumes:
