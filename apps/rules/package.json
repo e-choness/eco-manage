@@ -18,7 +18,7 @@
     "@ecomanage/recs": "workspace:*",
     "@ecomanage/shared": "workspace:*",
     "ioredis": "^6.1.1",
-    "mongoose": "^9.13.2",
+    "mongoose": "^9.13.4",
     "mqtt": "^5.17.0",
     "pino": "^10.4.0",
     "tsx": "^4.23.15",
@@ -26,8 +26,8 @@
   },
   "devDependencies": {
     "@ecomanage/simulator": "workspace:*",
-    "@types/node": "^26.6.11",
-    "eslint": "^10.16.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
