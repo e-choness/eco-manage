@@ -190,7 +190,7 @@ services:
     restart: unless-stopped
 
   gotenberg:
-    image: gotenberg/gotenberg:9.12.0
+    image: gotenberg/gotenberg:9.16.0
     command:
       - gotenberg
       - --chromium-disable-javascript=true
@@ -201,7 +201,7 @@ services:
   # Every email the demo sends stays here: http://localhost:8025 over SSH. Set SMTP_URL to send
   # real mail instead.
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     ports:
       - "127.0.0.1:8025:8025"
     environment:
@@ -209,7 +209,7 @@ services:
     restart: unless-stopped
 
   objects:
-    image: rustfs/rustfs:1.0.7
+    image: rustfs/rustfs:1.1.0
     environment:
       RUSTFS_ACCESS_KEY: ecomanage
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
@@ -223,7 +223,7 @@ services:
     restart: unless-stopped
 
   mongodb:
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     # The demo's data is small; leave memory for the rest of the stack.
     command: ["--wiredTigerCacheSizeGB", "1"]
     volumes:
@@ -298,7 +298,7 @@ services:
   # HTTPS at your own hostname through a named Cloudflare Tunnel (profile "tunnel"): the tunnel's
   # public hostname points at http://web:80.
   tunnel:
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.2
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
@@ -311,7 +311,7 @@ services:
   # Or a throwaway https://….trycloudflare.com address for trying it out (profile "quick-tunnel";
   # the address is in its log and changes on every restart).
   quick-tunnel:
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.2
     command: ["tunnel", "--no-autoupdate", "--url", "http://web:80"]
     profiles: ["quick-tunnel"]
     depends_on:
