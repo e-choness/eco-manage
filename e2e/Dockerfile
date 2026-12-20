@@ -1,5 +1,5 @@
 # Playwright with browsers preinstalled; the version must match @playwright/test in package.json.
-FROM mcr.microsoft.com/playwright:v1.65.2-noble
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
 
 WORKDIR /tests
 COPY package.json ./
