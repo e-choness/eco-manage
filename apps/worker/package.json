@@ -17,23 +17,23 @@
   "dependencies": {
     "@ecomanage/db": "workspace:*",
     "@ecomanage/shared": "workspace:*",
-    "bullmq": "^6.7.12",
+    "bullmq": "^6.7.16",
     "exceljs": "^4.4.0",
-    "ioredis": "^6.1.1",
-    "mongoose": "^9.13.2",
-    "nodemailer": "^10.6.3",
+    "ioredis": "^6.2.0",
+    "mongoose": "^9.13.6",
+    "nodemailer": "^10.6.7",
     "pdfkit": "^0.21.0",
     "pino": "^10.4.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "unpdf": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ecomanage/simulator": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
